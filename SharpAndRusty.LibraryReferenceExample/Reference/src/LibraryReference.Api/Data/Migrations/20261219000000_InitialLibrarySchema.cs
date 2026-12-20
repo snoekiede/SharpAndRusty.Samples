@@ -25,7 +25,8 @@ public partial class InitialLibrarySchema : Migration
                 available = table.Column<bool>(type: "boolean", nullable: false, defaultValue: true),
                 created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, defaultValueSql: "CURRENT_TIMESTAMP"),
                 updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, defaultValueSql: "CURRENT_TIMESTAMP"),
-                deleted_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
+                deleted_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false)
             },
             constraints: table =>
             {

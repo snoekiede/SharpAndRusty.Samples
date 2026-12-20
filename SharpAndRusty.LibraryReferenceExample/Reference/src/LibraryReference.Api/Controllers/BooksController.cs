@@ -63,6 +63,7 @@ public sealed class BooksController(IBookService bookService) : ControllerBase
     [ProducesResponseType(typeof(BookResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> UpdateBook(int id, [FromBody] UpdateBookRequest request, CancellationToken ct)
     {
         var validation = RequestValidators.ValidateBook(request.Title, request.Author);
@@ -73,6 +74,7 @@ public sealed class BooksController(IBookService bookService) : ControllerBase
                 data.Author,
                 request.Description,
                 request.YearOfPublication,
+                request.Version,
                 ct)).ToActionResult(),
             _ => Task.FromResult(validation.ToActionResult()));
     }

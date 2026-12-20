@@ -5,6 +5,9 @@ using LibraryReference.Api.Data.Entities;
 using LibraryReference.Api.Data.Repositories;
 using LibraryReference.Api.Security;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace LibraryReference.Api.Services;
 
@@ -12,6 +15,7 @@ public sealed class AuthService(
     ILibraryRepository repository,
     IPasswordHasher<User> passwordHasher,
     IJwtTokenService jwtTokenService,
+    IOptions<SetupOptions> setupOptions,
     ILogger<AuthService> logger) : IAuthService
 {
     public async Task<Result<AuthStatusResponse, Error>> GetStatusAsync(CancellationToken ct = default)
@@ -24,14 +28,43 @@ public sealed class AuthService(
         string fullName,
         string email,
         string password,
+        string? bootstrapSecret,
         CancellationToken ct = default)
     {
+        if (!IsBootstrapSecretValid(bootstrapSecret))
+        {
+            logger.LogWarning("Initial setup rejected: missing or invalid bootstrap secret");
+            return Result<AuthResponse, Error>.Err(
+                Error.New("A valid setup secret is required", ErrorKind.PermissionDenied)
+                    .WithMetadata("reason", "invalid_setup_secret"));
+        }
+
         var passwordHash = HashPassword(fullName, email, password);
         var created = await repository.CreateInitialLibrarianAsync(fullName, email, passwordHash, ct);
 
         return created
             .Inspect(user => logger.LogInformation("Initial librarian created: {UserId} ({Email})", user.Id, user.Email))
             .Map(user => new AuthResponse(jwtTokenService.GenerateToken(user), UserResponse.FromEntity(user)));
+    }
+
+    // When no secret is configured (allowed only in Development; startup validation enforces it elsewhere) setup is open.
+    private bool IsBootstrapSecretValid(string? provided)
+    {
+        var expected = setupOptions.Value.BootstrapSecret;
+        if (string.IsNullOrEmpty(expected))
+        {
+            return true;
+        }
+
+        if (string.IsNullOrEmpty(provided))
+        {
+            return false;
+        }
+
+        // Hash both sides so the comparison is fixed-length and constant-time regardless of input length.
+        var expectedHash = SHA256.HashData(Encoding.UTF8.GetBytes(expected));
+        var providedHash = SHA256.HashData(Encoding.UTF8.GetBytes(provided));
+        return CryptographicOperations.FixedTimeEquals(expectedHash, providedHash);
     }
 
     public async Task<Result<AuthResponse, Error>> RegisterReaderAsync(

@@ -54,7 +54,7 @@ public interface ILibraryRepository
     Task<Result<IReadOnlyList<Book>, Error>> ListBooksAsync(Option<string> search, CancellationToken ct = default);
     Task<Result<Option<Book>, Error>> FindBookByIdAsync(int id, CancellationToken ct = default);
     Task<Result<Book, Error>> CreateBookAsync(string title, string author, string? description, int? yearOfPublication, CancellationToken ct = default);
-    Task<Result<Option<Book>, Error>> UpdateBookAsync(int id, string title, string author, string? description, int? yearOfPublication, CancellationToken ct = default);
+    Task<Result<Option<Book>, Error>> UpdateBookAsync(int id, string title, string author, string? description, int? yearOfPublication, uint? expectedVersion, CancellationToken ct = default);
     Task<Result<Option<int>, Error>> SoftDeleteBookIfNotBorrowedAsync(int id, CancellationToken ct = default);
 
     // Auth & Users

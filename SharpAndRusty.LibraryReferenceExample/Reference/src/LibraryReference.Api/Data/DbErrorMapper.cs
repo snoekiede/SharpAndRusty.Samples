@@ -1,5 +1,6 @@
 using Esox.SharpAndRusty.EntityFrameworkCore.Types;
 using Esox.SharpAndRusty.Types;
+using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 namespace LibraryReference.Api.Data;
@@ -14,6 +15,12 @@ public static class DbErrorMapper
 
     public static Error ToDomainError(DbError dbError, string operationContext)
     {
+        if (dbError.Kind == DbErrorKind.ConcurrencyConflict || dbError.Exception is DbUpdateConcurrencyException)
+        {
+            return Error.New("The record was modified by someone else. Reload it and try again.", ErrorKind.AlreadyExists)
+                .WithMetadata("reason", "concurrency-conflict");
+        }
+
         if (TryExtractPostgresException(dbError.Exception, out var pgEx) &&
             pgEx.SqlState == PostgresUniqueViolationSqlState)
         {

@@ -68,6 +68,12 @@ partial class LibraryDbContextModelSnapshot : ModelSnapshot
                 .HasColumnName("updated_at")
                 .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
+            b.Property<uint>("Version")
+                .IsConcurrencyToken()
+                .ValueGeneratedOnAddOrUpdate()
+                .HasColumnType("xid")
+                .HasColumnName("xmin");
+
             b.Property<int?>("YearOfPublication")
                 .HasColumnType("integer")
                 .HasColumnName("year_of_publication");

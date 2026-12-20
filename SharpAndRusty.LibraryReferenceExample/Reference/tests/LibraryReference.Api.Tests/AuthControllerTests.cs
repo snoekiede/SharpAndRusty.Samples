@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Moq;
 
 namespace LibraryReference.Api.Tests;
@@ -21,10 +22,76 @@ public sealed class AuthControllerTests
     private readonly Mock<IJwtTokenService> _jwt = new();
     private readonly AuthController _controller;
 
-    public AuthControllerTests()
+    public AuthControllerTests() : this(bootstrapSecret: null)
     {
-        var service = new AuthService(_repo.Object, _hasher.Object, _jwt.Object, NullLogger<AuthService>.Instance);
-        _controller = new AuthController(service);
+    }
+
+    private AuthControllerTests(string? bootstrapSecret)
+    {
+        _controller = CreateController(bootstrapSecret);
+    }
+
+    private AuthController CreateController(string? bootstrapSecret)
+    {
+        var options = Options.Create(new SetupOptions { BootstrapSecret = bootstrapSecret });
+        var service = new AuthService(_repo.Object, _hasher.Object, _jwt.Object, options, NullLogger<AuthService>.Instance);
+        return new AuthController(service);
+    }
+
+    [Fact]
+    public async Task SetupInitialLibrarian_WhenSecretConfiguredAndMissing_Returns401WithoutTouchingRepository()
+    {
+        var controller = CreateController("s3cret");
+
+        var result = await controller.SetupInitialLibrarian(
+            new SetupLibrarianRequest("Ada Lovelace", "ada@library.local", "Secret123"),
+            null,
+            CancellationToken.None);
+
+        Assert.IsType<UnauthorizedObjectResult>(result);
+        _repo.Verify(r => r.CreateInitialLibrarianAsync(
+            It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task SetupInitialLibrarian_WhenSecretConfiguredAndWrong_Returns401()
+    {
+        var controller = CreateController("s3cret");
+
+        var result = await controller.SetupInitialLibrarian(
+            new SetupLibrarianRequest("Ada Lovelace", "ada@library.local", "Secret123"),
+            "wrong",
+            CancellationToken.None);
+
+        Assert.IsType<UnauthorizedObjectResult>(result);
+    }
+
+    [Fact]
+    public async Task SetupInitialLibrarian_WhenSecretMatches_Returns201()
+    {
+        var now = DateTimeOffset.UtcNow;
+        _hasher.Setup(h => h.HashPassword(It.IsAny<User>(), "Secret123")).Returns("HASHED");
+        _repo.Setup(r => r.CreateInitialLibrarianAsync("Ada Lovelace", "ada@library.local", "HASHED", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<User, Error>.Ok(new User
+            {
+                Id = 1,
+                FullName = "Ada Lovelace",
+                Email = "ada@library.local",
+                PasswordHash = "HASHED",
+                Role = UserRole.Librarian,
+                IsActive = true,
+                CreatedAt = now,
+                UpdatedAt = now
+            }));
+        _jwt.Setup(j => j.GenerateToken(It.IsAny<User>())).Returns("jwt-token");
+        var controller = CreateController("s3cret");
+
+        var result = await controller.SetupInitialLibrarian(
+            new SetupLibrarianRequest("Ada Lovelace", "ada@library.local", "Secret123"),
+            "s3cret",
+            CancellationToken.None);
+
+        Assert.IsType<CreatedResult>(result);
     }
 
     [Fact]
@@ -61,6 +128,7 @@ public sealed class AuthControllerTests
 
         var result = await _controller.SetupInitialLibrarian(
             new SetupLibrarianRequest("Ada Lovelace", "ada@library.local", "Secret123"),
+            null,
             CancellationToken.None);
 
         var created = Assert.IsType<CreatedResult>(result);
@@ -75,6 +143,7 @@ public sealed class AuthControllerTests
     {
         var result = await _controller.SetupInitialLibrarian(
             new SetupLibrarianRequest("", "not-email", "123"),
+            null,
             CancellationToken.None);
 
         var badRequest = Assert.IsType<BadRequestObjectResult>(result);

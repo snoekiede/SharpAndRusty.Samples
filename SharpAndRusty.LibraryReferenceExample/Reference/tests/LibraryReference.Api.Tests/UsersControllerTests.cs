@@ -80,7 +80,7 @@ public sealed class UsersControllerTests
     {
         _repo.Setup(r => r.SoftDeleteUserAsync(2, 1, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result<Option<int>, Error>.Err(
-                Error.New("At least one librarian must remain", ErrorKind.AlreadyExists)));
+                Error.New("At least one active librarian must remain", ErrorKind.AlreadyExists)));
 
         var result = await _controller.DeleteUser(2, CancellationToken.None);
 

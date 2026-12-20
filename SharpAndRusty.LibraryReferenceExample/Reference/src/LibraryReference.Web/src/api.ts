@@ -102,9 +102,15 @@ export const api = {
 
   // Auth
   getAuthStatus: () => request<AuthStatusResponse>('/auth/status'),
-  setupInitialLibrarian: (fullName: string, email: string, password: string) =>
+  setupInitialLibrarian: (
+    fullName: string,
+    email: string,
+    password: string,
+    setupSecret?: string,
+  ) =>
     request<AuthResponse>('/auth/setup', {
       method: 'POST',
+      headers: setupSecret ? { 'X-Setup-Secret': setupSecret } : undefined,
       body: JSON.stringify({ fullName, email, password }),
     }),
   registerReader: (fullName: string, email: string, password: string) =>

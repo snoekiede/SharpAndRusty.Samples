@@ -37,11 +37,13 @@ export default function App() {
   const [authFullName, setAuthFullName] = useState('');
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
+  const [setupSecret, setSetupSecret] = useState('');
 
   // Catalogue state
   const [searchQuery, setSearchQuery] = useState('');
   const [books, setBooks] = useState<Book[]>([]);
   const [editingBookId, setEditingBookId] = useState<number | null>(null);
+  const [editingBookVersion, setEditingBookVersion] = useState<number | null>(null);
   const [bookTitle, setBookTitle] = useState('');
   const [bookAuthor, setBookAuthor] = useState('');
   const [bookDescription, setBookDescription] = useState('');
@@ -160,12 +162,13 @@ export default function App() {
     setAuthFullName('');
     setAuthEmail('');
     setAuthPassword('');
+    setSetupSecret('');
   };
 
   const handleInitialSetup = async (e: FormEvent) => {
     e.preventDefault();
     try {
-      const auth = await api.setupInitialLibrarian(authFullName, authEmail, authPassword);
+      const auth = await api.setupInitialLibrarian(authFullName, authEmail, authPassword, setupSecret);
       setStoredToken(auth.token);
       setInitialized(true);
       setCurrentUser(auth.user);
@@ -228,7 +231,7 @@ export default function App() {
 
   const resetBookForm = () => {
     setEditingBookId(null);
-    setBookTitle('');
+    setEditingBookVersion(null);
     setBookAuthor('');
     setBookDescription('');
     setBookYear('');
@@ -241,6 +244,7 @@ export default function App() {
       author: bookAuthor,
       description: bookDescription || null,
       yearOfPublication: bookYear ? Number(bookYear) : null,
+      version: editingBookId !== null ? editingBookVersion : null,
     };
 
     try {
@@ -483,6 +487,15 @@ export default function App() {
                 placeholder="••••••••"
               />
             </label>
+            <label>
+              Setup secret (required outside Development)
+              <input
+                type="password"
+                value={setupSecret}
+                onChange={(e) => setSetupSecret(e.target.value)}
+                autoComplete="off"
+              />
+            </label>
             <button type="submit" className="btn btn-primary">
               Create Initial Librarian
             </button>
@@ -718,6 +731,7 @@ export default function App() {
                               className="btn btn-sm btn-secondary"
                               onClick={() => {
                                 setEditingBookId(book.id);
+                                setEditingBookVersion(book.version);
                                 setBookTitle(book.title);
                                 setBookAuthor(book.author);
                                 setBookDescription(book.description ?? '');

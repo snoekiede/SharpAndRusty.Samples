@@ -60,6 +60,9 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
             entity.Property(b => b.DeletedAt)
                 .HasColumnName("deleted_at");
 
+            entity.Property(b => b.Version)
+                .IsRowVersion();
+
             entity.HasIndex(b => b.DeletedAt)
                 .HasDatabaseName("idx_books_deleted_at");
         });

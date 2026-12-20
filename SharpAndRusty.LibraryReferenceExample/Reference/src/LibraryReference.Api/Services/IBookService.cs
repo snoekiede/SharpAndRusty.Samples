@@ -8,7 +8,7 @@ public interface IBookService
     Task<Result<IReadOnlyList<BookResponse>, Error>> ListBooksAsync(Option<string> search, CancellationToken ct = default);
     Task<Result<BookResponse, Error>> GetBookByIdAsync(int id, CancellationToken ct = default);
     Task<Result<BookResponse, Error>> CreateBookAsync(string title, string author, string? description, int? yearOfPublication, CancellationToken ct = default);
-    Task<Result<BookResponse, Error>> UpdateBookAsync(int id, string title, string author, string? description, int? yearOfPublication, CancellationToken ct = default);
+    Task<Result<BookResponse, Error>> UpdateBookAsync(int id, string title, string author, string? description, int? yearOfPublication, uint? expectedVersion, CancellationToken ct = default);
     Task<Result<Unit, Error>> DeleteBookAsync(int id, CancellationToken ct = default);
 
     Task<Result<BorrowRecordResponse, Error>> BorrowBookAsync(int bookId, int userId, int days, CancellationToken ct = default);

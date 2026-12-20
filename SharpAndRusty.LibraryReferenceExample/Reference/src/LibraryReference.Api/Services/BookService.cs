@@ -58,6 +58,7 @@ public sealed class BookService(
         string author,
         string? description,
         int? yearOfPublication,
+        uint? expectedVersion,
         CancellationToken ct = default)
     {
         var idResult = RequestValidators.ValidatePositiveId(id, "book id");
@@ -66,7 +67,7 @@ public sealed class BookService(
             return idResult.Map<int, Error, BookResponse>(_ => null!);
         }
 
-        var updated = await repository.UpdateBookAsync(id, title, author, description, yearOfPublication, ct);
+        var updated = await repository.UpdateBookAsync(id, title, author, description, yearOfPublication, expectedVersion, ct);
         return updated.Bind(option => option switch
         {
             Option<Book>.Some(var book) => Result<BookResponse, Error>.Ok(BookResponse.FromEntity(book)),

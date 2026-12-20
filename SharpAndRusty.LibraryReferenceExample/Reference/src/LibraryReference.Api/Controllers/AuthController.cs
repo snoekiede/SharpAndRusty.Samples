@@ -31,13 +31,30 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
     [AllowAnonymous]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> SetupInitialLibrarian([FromBody] SetupLibrarianRequest request, CancellationToken ct)
+    public async Task<IActionResult> SetupInitialLibrarian(
+        [FromBody] SetupLibrarianRequest request,
+        [FromHeader(Name = SetupOptions.SecretHeaderName)] string? setupSecret,
+        CancellationToken ct)
     {
         var validation = RequestValidators.ValidateNewAccount(request.FullName, request.Email, request.Password);
         return await validation.Match(
-            async data => (await authService.SetupInitialLibrarianAsync(data.FullName, data.Email, data.Password, ct))
-                .ToCreatedResult(auth => $"/users/{auth.User.Id}"),
+            async data =>
+            {
+                var setupResult = await authService.SetupInitialLibrarianAsync(
+                    data.FullName, data.Email, data.Password, setupSecret, ct);
+                return setupResult.Match<IActionResult>(
+                    success: auth => Created($"/users/{auth.User.Id}", auth),
+                    failure: err => err.TryGetMetadata("reason", out var reason) && Equals(reason, "invalid_setup_secret")
+                        ? Unauthorized(new ProblemDetails
+                        {
+                            Title = "Unauthorized",
+                            Status = StatusCodes.Status401Unauthorized,
+                            Detail = err.Message
+                        })
+                        : setupResult.ToCreatedResult(a => $"/users/{a.User.Id}"));
+            },
             _ => Task.FromResult(validation.ToActionResult()));
     }
 

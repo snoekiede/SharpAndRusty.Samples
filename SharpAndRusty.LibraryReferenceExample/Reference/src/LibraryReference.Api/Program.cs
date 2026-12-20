@@ -40,6 +40,14 @@ builder.Services.AddOptions<JwtOptions>()
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
+// The anonymous setup endpoint needs a bootstrap secret everywhere except Development.
+builder.Services.AddOptions<SetupOptions>()
+    .BindConfiguration(SetupOptions.SectionName)
+    .Validate(
+        o => builder.Environment.IsDevelopment() || !string.IsNullOrWhiteSpace(o.BootstrapSecret),
+        "Setup:BootstrapSecret must be configured outside Development.")
+    .ValidateOnStart();
+
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer();
 

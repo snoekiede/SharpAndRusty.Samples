@@ -12,6 +12,17 @@ namespace LibraryReference.Api.Data.Repositories;
 /// </summary>
 public sealed class EfLibraryRepository(LibraryDbContext dbContext) : ILibraryRepository
 {
+    // Transaction-scoped advisory lock guarding every change to the set of active librarians (setup, deactivate,
+    // delete). Row locks cannot protect "at least one librarian remains" because the rule spans several rows.
+    //
+    // Lock acquisition order used across the repository (always acquire in this order to avoid deadlocks):
+    //   1. librarian-set advisory lock   (setup, deactivate, delete user)
+    //   2. books row   FOR UPDATE        (borrow, return, delete book)
+    //   3. users row   FOR SHARE/UPDATE  (borrow takes SHARE, delete/deactivate user take UPDATE)
+    private const long LibrarianSetLockKey = 0x4C49425F4C4942L;
+
+    private Task<int> LockLibrarianSetAsync(CancellationToken ct) =>
+        dbContext.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({LibrarianSetLockKey})", ct);
     public async Task<Result<IReadOnlyList<Book>, Error>> ListBooksAsync(Option<string> search, CancellationToken ct = default)
     {
         var result = await dbContext.ExecuteSafeAsync<LibraryDbContext, IReadOnlyList<Book>>(
@@ -82,6 +93,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext) : ILibraryRe
         string author,
         string? description,
         int? yearOfPublication,
+        uint? expectedVersion,
         CancellationToken ct = default)
     {
         var findResult = await dbContext.ExecuteSafeAsync(
@@ -98,6 +110,13 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext) : ILibraryRe
         if (findResult.UnwrapOr(new Option<Book>.None()) is not Option<Book>.Some(var book))
         {
             return Result<Option<Book>, Error>.Ok(new Option<Book>.None());
+        }
+
+        // Optimistic concurrency: the UPDATE is guarded by the row's xmin. A client-supplied version rejects edits
+        // made against a stale copy; without one, the version read above still guards the read-to-save window.
+        if (expectedVersion is { } version)
+        {
+            dbContext.Entry(book).Property(b => b.Version).OriginalValue = version;
         }
 
         book.Title = title;
@@ -125,7 +144,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext) : ILibraryRe
 
             var bookResult = await dbContext.ExecuteSafeAsync(
                 (ctx, token) => ctx.Books
-                    .FromSqlInterpolated($"SELECT * FROM books WHERE id = {id} AND deleted_at IS NULL FOR UPDATE")
+                    .FromSqlInterpolated($"SELECT *, xmin FROM books WHERE id = {id} AND deleted_at IS NULL FOR UPDATE")
                     .SingleOrNoneAsync(token),
                 ct);
 
@@ -187,6 +206,10 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext) : ILibraryRe
         return await strategy.ExecuteAsync(async () =>
         {
             await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
+
+            // Under Read Committed two concurrent setup requests can both observe an empty system. The advisory
+            // lock makes the check-then-insert atomic; the second request waits, then sees the first librarian.
+            await LockLibrarianSetAsync(ct);
 
             var exists = await dbContext.Users
                 .AnyAsync(u => u.DeletedAt == null && u.Role == UserRole.Librarian, ct);
@@ -362,9 +385,16 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext) : ILibraryRe
         {
             await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
 
+            // Lock order: librarian set (advisory) -> user row. Taken before reading so that two librarians
+            // cannot deactivate each other concurrently, each seeing the other as the remaining active librarian.
+            if (!isActive)
+            {
+                await LockLibrarianSetAsync(ct);
+            }
+
             var findResult = await dbContext.ExecuteSafeAsync(
                 (ctx, token) => ctx.Users
-                    .Where(u => u.Id == targetUserId && u.DeletedAt == null)
+                    .FromSqlInterpolated($"SELECT * FROM users WHERE id = {targetUserId} AND deleted_at IS NULL FOR UPDATE")
                     .SingleOrNoneAsync(token),
                 ct);
 
@@ -425,6 +455,10 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext) : ILibraryRe
         {
             await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
 
+            // Lock order: librarian set (advisory) -> user row. The advisory lock makes the remaining-librarian
+            // check atomic with the delete, so two librarians cannot delete each other concurrently.
+            await LockLibrarianSetAsync(ct);
+
             // Exclusive row lock on the user. BorrowBookAsync takes a shared lock on the same row, so a loan
             // cannot be created between the outstanding-loan check below and the soft delete.
             var findResult = await dbContext.ExecuteSafeAsync(
@@ -457,16 +491,16 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext) : ILibraryRe
                         ErrorKind.AlreadyExists));
             }
 
-            if (user.Role == UserRole.Librarian)
+            if (user.Role == UserRole.Librarian && user.IsActive)
             {
                 var remainingLibrarians = await dbContext.Users
-                    .CountAsync(u => u.DeletedAt == null && u.Role == UserRole.Librarian && u.Id != targetUserId, ct);
+                    .CountAsync(u => u.DeletedAt == null && u.Role == UserRole.Librarian && u.IsActive && u.Id != targetUserId, ct);
 
                 if (remainingLibrarians < 1)
                 {
                     await transaction.RollbackAsync(ct);
                     return Result<Option<int>, Error>.Err(
-                        Error.New("At least one librarian must remain", ErrorKind.AlreadyExists));
+                        Error.New("At least one active librarian must remain", ErrorKind.AlreadyExists));
                 }
             }
 
@@ -499,7 +533,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext) : ILibraryRe
 
             var bookResult = await dbContext.ExecuteSafeAsync(
                 (ctx, token) => ctx.Books
-                    .FromSqlInterpolated($"SELECT * FROM books WHERE id = {bookId} AND deleted_at IS NULL FOR UPDATE")
+                    .FromSqlInterpolated($"SELECT *, xmin FROM books WHERE id = {bookId} AND deleted_at IS NULL FOR UPDATE")
                     .SingleOrNoneAsync(token),
                 ct);
 
@@ -597,10 +631,12 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext) : ILibraryRe
         {
             await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
 
-            // Same book lock as borrow and book deletion, so a return cannot interleave with either.
+            // Same book lock, taken first, as in BorrowBookAsync and book deletion (see lock order above): two
+            // concurrent returns serialise here, and the loser finds no active loan and gets NotFound.
+            // book.Available is updated together with the loan in this transaction to keep both representations consistent.
             var bookLockResult = await dbContext.ExecuteSafeAsync(
                 (ctx, token) => ctx.Books
-                    .FromSqlInterpolated($"SELECT * FROM books WHERE id = {bookId} FOR UPDATE")
+                    .FromSqlInterpolated($"SELECT *, xmin FROM books WHERE id = {bookId} FOR UPDATE")
                     .SingleOrNoneAsync(token),
                 ct);
 

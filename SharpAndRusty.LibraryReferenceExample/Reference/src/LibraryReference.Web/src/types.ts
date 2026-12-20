@@ -28,6 +28,7 @@ export interface Book {
   available: boolean;
   createdAt: string;
   updatedAt: string;
+  version: number;
 }
 
 export interface BookInput {
@@ -35,6 +36,7 @@ export interface BookInput {
   author: string;
   description?: string | null;
   yearOfPublication?: number | null;
+  version?: number | null;
 }
 
 export interface BorrowRecord {

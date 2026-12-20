@@ -23,7 +23,7 @@ A reference application demonstrating the **Esox.SharpAndRusty** NuGet ecosystem
 - `src/LibraryReference.ServiceDefaults` — OpenTelemetry, resilience, service discovery, and health checks
 - `src/LibraryReference.Api` — ASP.NET Core Web API with EF Core migrations, Swagger, and the `Esox.SharpAndRusty` ecosystem
 - `src/LibraryReference.Web` — React + TypeScript + Vite frontend
-- `tests/LibraryReference.Api.Tests` — xUnit unit tests with mocked `ILibraryRepository`
+- `tests/LibraryReference.Api.Tests` — xUnit unit tests with mocked `ILibraryRepository`, plus concurrency integration tests against a real PostgreSQL container (Testcontainers)
 
 ## Configuring the JWT signing key
 
@@ -51,6 +51,37 @@ A reader with outstanding loans cannot be deleted: `DELETE /users/{id}` returns 
 
 The delete check and the borrow operation are serialised with row locks. Locks are always taken in the order book, then user: borrow locks the book `FOR UPDATE` and the user `FOR SHARE`, delete locks the user `FOR UPDATE` before counting active loans, and returns lock the book `FOR UPDATE`. A new loan therefore cannot slip in while a delete is in progress, and a borrow that starts after the delete commits no longer finds the user.
 
+## Initial librarian setup and the bootstrap secret
+
+`POST /auth/setup` is anonymous, so outside the Development environment it requires the `X-Setup-Secret` header to match `Setup:BootstrapSecret`. The API refuses to start without that secret when not in Development. An invalid or missing secret returns `401`. The web UI shows a *Setup secret* field on the setup form.
+
+```bash
+# Aspire (AppHost passes the secret parameter to the API as Setup__BootstrapSecret)
+dotnet user-secrets set "Parameters:setup-bootstrap-secret" "<random value>" --project src/LibraryReference.AppHost
+```
+
+The one-time guarantee is database-backed: setup takes a PostgreSQL transaction-scoped advisory lock and re-checks for an existing librarian inside that lock, so two simultaneous requests cannot both succeed.
+
+## Concurrency strategy
+
+PostgreSQL's default isolation level is Read Committed, so a transaction alone does not make a check-then-update sequence safe. Every such operation in `EfLibraryRepository` takes explicit locks, always in the same order: **librarian-set advisory lock → book row → user row**.
+
+| Operation | Protection |
+| --- | --- |
+| `CreateInitialLibrarianAsync` | Advisory lock, then re-check that no librarian exists |
+| `SetUserActiveStatusAsync` (deactivate) | Advisory lock, then user `FOR UPDATE`, so two librarians cannot deactivate each other |
+| `SoftDeleteUserAsync` | Advisory lock, then user `FOR UPDATE`; the last active librarian cannot be removed |
+| `BorrowBookAsync` / `ReturnBookAsync` / `ReturnBookOnBehalfAsync` | Book `FOR UPDATE` (borrow also user `FOR SHARE`), so a loan is returned exactly once |
+| `UpdateBookAsync` | Optimistic concurrency on PostgreSQL's `xmin`, exposed as `version` on the book |
+
+Book edits: clients send back the `version` they loaded. A stale version returns `409 Conflict` and nothing is overwritten. Omitting `version` skips the check (last write wins), and the book row is locked either way.
+
+Raw `FromSql` queries on `books` must select `xmin` explicitly (`SELECT *, xmin ...`) because `SELECT *` does not return PostgreSQL system columns.
+
+### Why `Book.Available` exists
+
+Availability is also derivable from the loan table (`!book.BorrowedBooks.Any(l => l.ReturnedAt == null)`), and the partial unique index `idx_one_active_borrow_per_book` is the real guarantee that a book has at most one active loan. `Book.Available` is a deliberately denormalised flag kept so listing and filtering books needs no join. It is only written while the book row is locked, and integration tests verify that it stays consistent with the loan records through borrow, return and reader deletion.
+
 ## Running with .NET Aspire
 
 Prerequisites: **.NET 10 SDK**, **Docker Desktop** (for PostgreSQL), and **Node.js 22+**.
@@ -69,3 +100,5 @@ Aspire will:
 ```bash
 dotnet test LibraryReference.slnx
 ```
+
+The concurrency integration tests start a PostgreSQL container, so Docker must be running. If a container cannot be started, those tests return early instead of failing.
