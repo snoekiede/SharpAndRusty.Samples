@@ -1,0 +1,13 @@
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.suo
+*.log
+node_modules/
+dist/
+coverage/
+.env
+.env.local
+App_Data/

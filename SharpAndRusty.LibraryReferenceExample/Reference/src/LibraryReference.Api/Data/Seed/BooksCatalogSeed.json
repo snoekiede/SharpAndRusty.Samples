@@ -1,0 +1,3002 @@
+[
+  {
+    "title": "The Art of Computer Programming, Vol. 1: Fundamental Algorithms",
+    "author": "Donald E. Knuth",
+    "description": "Classic encyclopedic treatment of fundamental algorithms and data structures.",
+    "yearOfPublication": 1968
+  },
+  {
+    "title": "The Art of Computer Programming, Vol. 2: Seminumerical Algorithms",
+    "author": "Donald E. Knuth",
+    "description": "Definitive reference on random numbers and arithmetic algorithms.",
+    "yearOfPublication": 1969
+  },
+  {
+    "title": "The Art of Computer Programming, Vol. 3: Sorting and Searching",
+    "author": "Donald E. Knuth",
+    "description": "Deep analysis of sorting, searching, and hashing algorithms.",
+    "yearOfPublication": 1973
+  },
+  {
+    "title": "The Art of Computer Programming, Vol. 4A: Combinatorial Algorithms",
+    "author": "Donald E. Knuth",
+    "description": "Exhaustive exploration of bitwise tricks, Boolean functions, and combinatorial generation.",
+    "yearOfPublication": 2011
+  },
+  {
+    "title": "The Art of Computer Programming, Vol. 4B: Combinatorial Algorithms",
+    "author": "Donald E. Knuth",
+    "description": "Backtracking, dancing links, and satisfiability algorithms.",
+    "yearOfPublication": 2022
+  },
+  {
+    "title": "Introduction to Algorithms",
+    "author": "Thomas H. Cormen, Charles E. Leiserson, Ronald L. Rivest, Clifford Stein",
+    "description": "Comprehensive modern textbook covering algorithm design and analysis.",
+    "yearOfPublication": 1990
+  },
+  {
+    "title": "Structure and Interpretation of Computer Programs",
+    "author": "Harold Abelson, Gerald Jay Sussman, Julie Sussman",
+    "description": "Foundational text on abstraction, recursion, interpreters, and computation using Scheme.",
+    "yearOfPublication": 1985
+  },
+  {
+    "title": "The C Programming Language",
+    "author": "Brian W. Kernighan, Dennis M. Ritchie",
+    "description": "Concise, authoritative guide to the C programming language by its creators.",
+    "yearOfPublication": 1978
+  },
+  {
+    "title": "Design Patterns: Elements of Reusable Object-Oriented Software",
+    "author": "Erich Gamma, Richard Helm, Ralph Johnson, John Vlissides",
+    "description": "Catalog of 23 classic object-oriented software design patterns.",
+    "yearOfPublication": 1994
+  },
+  {
+    "title": "Compilers: Principles, Techniques, and Tools",
+    "author": "Alfred V. Aho, Monica S. Lam, Ravi Sethi, Jeffrey D. Ullman",
+    "description": "The Dragon Book on lexical analysis, parsing, semantic analysis, and code generation.",
+    "yearOfPublication": 1986
+  },
+  {
+    "title": "Computer Systems: A Programmer's Perspective",
+    "author": "Randal E. Bryant, David R. O'Hallaron",
+    "description": "How hardware, compilers, operating systems, and networks shape program execution.",
+    "yearOfPublication": 2003
+  },
+  {
+    "title": "Designing Data-Intensive Applications",
+    "author": "Martin Kleppmann",
+    "description": "Big ideas behind reliable, scalable, and maintainable distributed data systems.",
+    "yearOfPublication": 2017
+  },
+  {
+    "title": "The Pragmatic Programmer",
+    "author": "Andrew Hunt, David Thomas",
+    "description": "Timeless advice on software craftsmanship, adaptability, and engineering discipline.",
+    "yearOfPublication": 1999
+  },
+  {
+    "title": "Code Complete",
+    "author": "Steve McConnell",
+    "description": "Practical handbook of software construction and clean engineering practices.",
+    "yearOfPublication": 1993
+  },
+  {
+    "title": "The Mythical Man-Month",
+    "author": "Frederick P. Brooks Jr.",
+    "description": "Classic essays on software project management and system design.",
+    "yearOfPublication": 1975
+  },
+  {
+    "title": "Clean Code",
+    "author": "Robert C. Martin",
+    "description": "Handbook of agile software craftsmanship focused on readable, maintainable code.",
+    "yearOfPublication": 2008
+  },
+  {
+    "title": "Clean Architecture",
+    "author": "Robert C. Martin",
+    "description": "Guide to software structure, boundaries, and dependency management.",
+    "yearOfPublication": 2017
+  },
+  {
+    "title": "Refactoring: Improving the Design of Existing Code",
+    "author": "Martin Fowler",
+    "description": "Systematic catalog of behavior-preserving code transformations.",
+    "yearOfPublication": 1999
+  },
+  {
+    "title": "Domain-Driven Design",
+    "author": "Eric Evans",
+    "description": "Tackling complexity in the heart of software through ubiquitous language and bounded contexts.",
+    "yearOfPublication": 2003
+  },
+  {
+    "title": "Patterns of Enterprise Application Architecture",
+    "author": "Martin Fowler",
+    "description": "Reference catalog of patterns for building layered enterprise applications.",
+    "yearOfPublication": 2002
+  },
+  {
+    "title": "Operating Systems: Three Easy Pieces",
+    "author": "Remzi H. Arpaci-Dusseau, Andrea C. Arpaci-Dusseau",
+    "description": "Accessible, rigorous introduction to virtualization, concurrency, and persistence.",
+    "yearOfPublication": 2014
+  },
+  {
+    "title": "Modern Operating Systems",
+    "author": "Andrew S. Tanenbaum, Herbert Bos",
+    "description": "Comprehensive textbook on OS design, processes, memory, and file systems.",
+    "yearOfPublication": 1992
+  },
+  {
+    "title": "Operating System Concepts",
+    "author": "Abraham Silberschatz, Peter Baer Galvin, Greg Gagne",
+    "description": "The Dinosaur Book covering operating system theory and implementation.",
+    "yearOfPublication": 1983
+  },
+  {
+    "title": "Computer Architecture: A Quantitative Approach",
+    "author": "John L. Hennessy, David A. Patterson",
+    "description": "Landmark text on pipelining, memory hierarchies, and processor design.",
+    "yearOfPublication": 1990
+  },
+  {
+    "title": "Computer Organization and Design",
+    "author": "David A. Patterson, John L. Hennessy",
+    "description": "Hardware/software interface from assembly language to multicore processors.",
+    "yearOfPublication": 1993
+  },
+  {
+    "title": "Code: The Hidden Language of Computer Hardware and Software",
+    "author": "Charles Petzold",
+    "description": "Lucid journey from Morse code and relays to modern computers.",
+    "yearOfPublication": 1999
+  },
+  {
+    "title": "The Elements of Computing Systems",
+    "author": "Noam Nisan, Shimon Schocken",
+    "description": "Build a modern computer from first principles: Nand to Tetris.",
+    "yearOfPublication": 2005
+  },
+  {
+    "title": "Computer Networking: A Top-Down Approach",
+    "author": "James F. Kurose, Keith W. Ross",
+    "description": "Internet protocols and networking architecture from applications down to hardware.",
+    "yearOfPublication": 2000
+  },
+  {
+    "title": "TCP/IP Illustrated, Vol. 1: The Protocols",
+    "author": "W. Richard Stevens",
+    "description": "Packet-level deep dive into the TCP/IP protocol suite.",
+    "yearOfPublication": 1994
+  },
+  {
+    "title": "Computer Networks",
+    "author": "Andrew S. Tanenbaum, Nick Feamster, David J. Wetherall",
+    "description": "Classic textbook on network layers, routing, and wireless systems.",
+    "yearOfPublication": 1981
+  },
+  {
+    "title": "Advanced Programming in the UNIX Environment",
+    "author": "W. Richard Stevens, Stephen A. Rago",
+    "description": "Authoritative guide to POSIX system calls, IPC, signals, and daemons.",
+    "yearOfPublication": 1992
+  },
+  {
+    "title": "The Linux Programming Interface",
+    "author": "Michael Kerrisk",
+    "description": "Exhaustive reference to Linux and UNIX system programming.",
+    "yearOfPublication": 2010
+  },
+  {
+    "title": "UNIX Network Programming, Vol. 1",
+    "author": "W. Richard Stevens, Bill Fenner, Andrew M. Rudoff",
+    "description": "Definitive guide to sockets networking APIs.",
+    "yearOfPublication": 1990
+  },
+  {
+    "title": "The Design of the UNIX Operating System",
+    "author": "Maurice J. Bach",
+    "description": "Internal algorithms and kernel data structures of UNIX.",
+    "yearOfPublication": 1986
+  },
+  {
+    "title": "The Practice of Programming",
+    "author": "Brian W. Kernighan, Rob Pike",
+    "description": "Compact guide to style, algorithms, testing, debugging, and portability.",
+    "yearOfPublication": 1999
+  },
+  {
+    "title": "The UNIX Programming Environment",
+    "author": "Brian W. Kernighan, Rob Pike",
+    "description": "Philosophy of composable UNIX tools and shell programming.",
+    "yearOfPublication": 1984
+  },
+  {
+    "title": "Programming Pearls",
+    "author": "Jon Bentley",
+    "description": "Classic essays on algorithmic problem solving and performance tuning.",
+    "yearOfPublication": 1986
+  },
+  {
+    "title": "More Programming Pearls",
+    "author": "Jon Bentley",
+    "description": "Further essays on profiling, little languages, and engineering elegance.",
+    "yearOfPublication": 1988
+  },
+  {
+    "title": "Algorithm Design",
+    "author": "Jon Kleinberg, Eva Tardos",
+    "description": "Intuitive, problem-driven textbook on algorithm design paradigms.",
+    "yearOfPublication": 2005
+  },
+  {
+    "title": "The Algorithm Design Manual",
+    "author": "Steven S. Skiena",
+    "description": "Practical guide to algorithm design with war stories and problem catalog.",
+    "yearOfPublication": 1997
+  },
+  {
+    "title": "Algorithms",
+    "author": "Robert Sedgewick, Kevin Wayne",
+    "description": "Clear, implementation-focused survey of essential algorithms and data structures.",
+    "yearOfPublication": 2011
+  },
+  {
+    "title": "Algorithms by Dasgupta, Papadimitriou, and Vazirani",
+    "author": "Sanjoy Dasgupta, Christos H. Papadimitriou, Umesh V. Vazirani",
+    "description": "Concise, mathematically elegant introduction to core algorithms.",
+    "yearOfPublication": 2006
+  },
+  {
+    "title": "Randomized Algorithms",
+    "author": "Rajeev Motwani, Prabhakar Raghavan",
+    "description": "Foundational text on probabilistic methods in algorithm design.",
+    "yearOfPublication": 1995
+  },
+  {
+    "title": "Approximation Algorithms",
+    "author": "Vijay V. Vazirani",
+    "description": "Rigorous treatment of approximation algorithms for NP-hard problems.",
+    "yearOfPublication": 2001
+  },
+  {
+    "title": "Computational Geometry: Algorithms and Applications",
+    "author": "Mark de Berg, Otfried Cheong, Marc van Kreveld, Mark Overmars",
+    "description": "Standard reference on geometric algorithms, Voronoi diagrams, and convex hulls.",
+    "yearOfPublication": 1997
+  },
+  {
+    "title": "Purely Functional Data Structures",
+    "author": "Chris Okasaki",
+    "description": "Amortized and persistent data structures in functional languages.",
+    "yearOfPublication": 1998
+  },
+  {
+    "title": "Introduction to the Theory of Computation",
+    "author": "Michael Sipser",
+    "description": "Crystal-clear introduction to automata, computability, and complexity theory.",
+    "yearOfPublication": 1996
+  },
+  {
+    "title": "Computational Complexity: A Modern Approach",
+    "author": "Sanjeev Arora, Boaz Barak",
+    "description": "Graduate-level textbook on complexity classes, PCPs, and interactive proofs.",
+    "yearOfPublication": 2009
+  },
+  {
+    "title": "Computers and Intractability",
+    "author": "Michael R. Garey, David S. Johnson",
+    "description": "Classic guide to the theory of NP-completeness.",
+    "yearOfPublication": 1979
+  },
+  {
+    "title": "Computational Complexity",
+    "author": "Christos H. Papadimitriou",
+    "description": "Foundational perspective on complexity theory and logic.",
+    "yearOfPublication": 1994
+  },
+  {
+    "title": "Introduction to Automata Theory, Languages, and Computation",
+    "author": "John E. Hopcroft, Rajeev Motwani, Jeffrey D. Ullman",
+    "description": "Classic text on finite automata, context-free grammars, and Turing machines.",
+    "yearOfPublication": 1979
+  },
+  {
+    "title": "Types and Programming Languages",
+    "author": "Benjamin C. Pierce",
+    "description": "Comprehensive introduction to type systems and formal semantics.",
+    "yearOfPublication": 2002
+  },
+  {
+    "title": "Advanced Topics in Types and Programming Languages",
+    "author": "Benjamin C. Pierce",
+    "description": "Dependent types, linear types, effect systems, and typed assembly.",
+    "yearOfPublication": 2004
+  },
+  {
+    "title": "Practical Foundations for Programming Languages",
+    "author": "Robert Harper",
+    "description": "Unified mathematical framework for programming language design.",
+    "yearOfPublication": 2012
+  },
+  {
+    "title": "Essentials of Programming Languages",
+    "author": "Daniel P. Friedman, Mitchell Wand",
+    "description": "Understanding programming languages by building interpreters.",
+    "yearOfPublication": 1992
+  },
+  {
+    "title": "Programming Language Pragmatics",
+    "author": "Michael L. Scott",
+    "description": "Broad survey of language design and compiler implementation.",
+    "yearOfPublication": 2000
+  },
+  {
+    "title": "Crafting Interpreters",
+    "author": "Robert Nystrom",
+    "description": "Hands-on guide to building a tree-walk interpreter and bytecode VM.",
+    "yearOfPublication": 2021
+  },
+  {
+    "title": "Engineering a Compiler",
+    "author": "Keith D. Cooper, Linda Torczon",
+    "description": "Modern compiler construction with emphasis on optimization and SSA.",
+    "yearOfPublication": 2003
+  },
+  {
+    "title": "Modern Compiler Implementation in ML",
+    "author": "Andrew W. Appel",
+    "description": "Clean functional presentation of compiler phases and register allocation.",
+    "yearOfPublication": 1998
+  },
+  {
+    "title": "Compiling with Continuations",
+    "author": "Andrew W. Appel",
+    "description": "Continuation-passing style as an intermediate representation for functional compilers.",
+    "yearOfPublication": 1992
+  },
+  {
+    "title": "Database System Concepts",
+    "author": "Abraham Silberschatz, Henry F. Korth, S. Sudarshan",
+    "description": "Classic comprehensive textbook on relational databases and query processing.",
+    "yearOfPublication": 1986
+  },
+  {
+    "title": "Database Management Systems",
+    "author": "Raghu Ramakrishnan, Johannes Gehrke",
+    "description": "The Cow Book on relational design, indexing, transactions, and recovery.",
+    "yearOfPublication": 1997
+  },
+  {
+    "title": "Database Internals",
+    "author": "Alex Petrov",
+    "description": "Deep dive into B-trees, LSM-trees, and distributed database storage engines.",
+    "yearOfPublication": 2019
+  },
+  {
+    "title": "Readings in Database Systems",
+    "author": "Peter Bailis, Joseph M. Hellerstein, Michael Stonebraker",
+    "description": "The Red Book collecting seminal database research papers.",
+    "yearOfPublication": 1988
+  },
+  {
+    "title": "Transaction Processing: Concepts and Techniques",
+    "author": "Jim Gray, Andreas Reuter",
+    "description": "Monumental reference on ACID transactions, locking, and crash recovery.",
+    "yearOfPublication": 1992
+  },
+  {
+    "title": "SQL Performance Explained",
+    "author": "Markus Winand",
+    "description": "Practical guide to SQL indexing and query execution plans.",
+    "yearOfPublication": 2012
+  },
+  {
+    "title": "Distributed Systems: Principles and Paradigms",
+    "author": "Maarten van Steen, Andrew S. Tanenbaum",
+    "description": "Systematic overview of distributed architectures, naming, and consensus.",
+    "yearOfPublication": 2002
+  },
+  {
+    "title": "Distributed Algorithms",
+    "author": "Nancy A. Lynch",
+    "description": "Formal models and proofs for synchronous and asynchronous distributed systems.",
+    "yearOfPublication": 1996
+  },
+  {
+    "title": "Introduction to Reliable and Secure Distributed Programming",
+    "author": "Christian Cachin, Rachid Guerraoui, Luis Rodrigues",
+    "description": "Rigorous algorithms for broadcast, consensus, and fault tolerance.",
+    "yearOfPublication": 2011
+  },
+  {
+    "title": "Understanding Distributed Systems",
+    "author": "Roberto Vitillo",
+    "description": "Practical engineering guide to network partitions, replication, and resilience.",
+    "yearOfPublication": 2021
+  },
+  {
+    "title": "Site Reliability Engineering",
+    "author": "Betsy Beyer, Chris Jones, Jennifer Petoff, Niall Richard Murphy",
+    "description": "How Google runs production systems with SLOs, error budgets, and automation.",
+    "yearOfPublication": 2016
+  },
+  {
+    "title": "Release It!",
+    "author": "Michael T. Nygard",
+    "description": "Design and deploy production-ready software resilient to cascading failures.",
+    "yearOfPublication": 2007
+  },
+  {
+    "title": "The Go Programming Language",
+    "author": "Alan A. A. Donovan, Brian W. Kernighan",
+    "description": "Authoritative guide to idiomatic Go, concurrency, and testing.",
+    "yearOfPublication": 2015
+  },
+  {
+    "title": "Building Production Web APIs with Go",
+    "author": "Iede Snoek",
+    "description": "Hands-on guide to building RESTful Go APIs with PostgreSQL, sqlc, Docker, and Kubernetes.",
+    "yearOfPublication": 2026
+  },
+  {
+    "title": "Concurrency in Go",
+    "author": "Katherine Cox-Buday",
+    "description": "Patterns and best practices for goroutines, channels, and synchronization in Go.",
+    "yearOfPublication": 2017
+  },
+  {
+    "title": "Programming Rust",
+    "author": "Jim Blandy, Jason Orendorff, Leonora F. S. Tindall",
+    "description": "Fast, safe systems programming covering ownership, lifetimes, and async Rust.",
+    "yearOfPublication": 2017
+  },
+  {
+    "title": "The Rust Programming Language",
+    "author": "Steve Klabnik, Carol Nichols",
+    "description": "Official comprehensive guide to the Rust language and ecosystem.",
+    "yearOfPublication": 2018
+  },
+  {
+    "title": "Rust for Rustaceans",
+    "author": "Jon Gjengset",
+    "description": "Idiomatic, advanced Rust covering unsafe, traits, async, and macros.",
+    "yearOfPublication": 2021
+  },
+  {
+    "title": "Rust Atomics and Locks",
+    "author": "Mara Bos",
+    "description": "Low-level concurrency, memory ordering, and building synchronization primitives in Rust.",
+    "yearOfPublication": 2023
+  },
+  {
+    "title": "Zero To Production In Rust",
+    "author": "Luca Palmieri",
+    "description": "Building cloud-native backend APIs in Rust with PostgreSQL and telemetry.",
+    "yearOfPublication": 2022
+  },
+  {
+    "title": "CLR via C#",
+    "author": "Jeffrey Richter",
+    "description": "Deep exploration of the .NET Common Language Runtime and C# internals.",
+    "yearOfPublication": 2006
+  },
+  {
+    "title": "C# in Depth",
+    "author": "Jon Skeet",
+    "description": "Masterful tour of C# language features, generics, LINQ, and async/await.",
+    "yearOfPublication": 2008
+  },
+  {
+    "title": "Pro .NET Memory Management",
+    "author": "Konrad Kokosa",
+    "description": "In-depth guide to .NET garbage collection, spans, and low-allocation code.",
+    "yearOfPublication": 2018
+  },
+  {
+    "title": "Dependency Injection Principles, Practices, and Patterns",
+    "author": "Steven van Deursen, Mark Seemann",
+    "description": "Definitive guide to DI architecture and composition roots in .NET.",
+    "yearOfPublication": 2019
+  },
+  {
+    "title": "Domain Modeling Made Functional",
+    "author": "Scott Wlaschin",
+    "description": "Tackle software complexity with DDD, F#, and railway-oriented programming.",
+    "yearOfPublication": 2018
+  },
+  {
+    "title": "Functional Programming in C#",
+    "author": "Enrico Buonanno",
+    "description": "Applying immutability, Option, Either, and functional pipelines in C#.",
+    "yearOfPublication": 2017
+  },
+  {
+    "title": "Effective Java",
+    "author": "Joshua Bloch",
+    "description": "Essential best practices and idioms for Java software engineering.",
+    "yearOfPublication": 2001
+  },
+  {
+    "title": "Java Concurrency in Practice",
+    "author": "Brian Goetz, Tim Peierls, Joshua Bloch, Joseph Bowbeer, David Holmes, Doug Lea",
+    "description": "Authoritative guide to thread safety, memory models, and concurrent design.",
+    "yearOfPublication": 2006
+  },
+  {
+    "title": "Effective C++",
+    "author": "Scott Meyers",
+    "description": "55 specific ways to improve your C++ programs and designs.",
+    "yearOfPublication": 1991
+  },
+  {
+    "title": "Effective Modern C++",
+    "author": "Scott Meyers",
+    "description": "Mastering C++11 and C++14 move semantics, smart pointers, and lambdas.",
+    "yearOfPublication": 2014
+  },
+  {
+    "title": "The C++ Programming Language",
+    "author": "Bjarne Stroustrup",
+    "description": "Comprehensive reference to C++ by its creator.",
+    "yearOfPublication": 1985
+  },
+  {
+    "title": "A Tour of C++",
+    "author": "Bjarne Stroustrup",
+    "description": "Concise overview of modern C++ features and standard library.",
+    "yearOfPublication": 2013
+  },
+  {
+    "title": "Fluent Python",
+    "author": "Luciano Ramalho",
+    "description": "Clear, concise, and effective Pythonic programming and data model internals.",
+    "yearOfPublication": 2015
+  },
+  {
+    "title": "Effective Python",
+    "author": "Brett Slatkin",
+    "description": "Specific ways to write cleaner, faster, more idiomatic Python.",
+    "yearOfPublication": 2015
+  },
+  {
+    "title": "JavaScript: The Good Parts",
+    "author": "Douglas Crockford",
+    "description": "Unearthing the elegant core of JavaScript.",
+    "yearOfPublication": 2008
+  },
+  {
+    "title": "You Don't Know JS Yet: Get Started",
+    "author": "Kyle Simpson",
+    "description": "Deep exploration of JavaScript scopes, closures, prototypes, and async.",
+    "yearOfPublication": 2020
+  },
+  {
+    "title": "Effective TypeScript",
+    "author": "Dan Vanderkam",
+    "description": "Practical items for mastering TypeScript's structural type system.",
+    "yearOfPublication": 2019
+  },
+  {
+    "title": "Programming TypeScript",
+    "author": "Boris Cherny",
+    "description": "Making JavaScript applications scale with TypeScript.",
+    "yearOfPublication": 2019
+  },
+  {
+    "title": "Learn You a Haskell for Great Good!",
+    "author": "Miran Lipovaca",
+    "description": "Approachable, illustrated guide to pure functional programming in Haskell.",
+    "yearOfPublication": 2011
+  },
+  {
+    "title": "Real World Haskell",
+    "author": "Bryan O'Sullivan, John Goerzen, Don Stewart",
+    "description": "Practical Haskell for parsing, concurrency, and systems programming.",
+    "yearOfPublication": 2008
+  },
+  {
+    "title": "Haskell Programming from First Principles",
+    "author": "Christopher Allen, Julie Moronuki",
+    "description": "Thorough, structured guide to Haskell and lambda calculus.",
+    "yearOfPublication": 2016
+  },
+  {
+    "title": "Functional Programming in Scala",
+    "author": "Paul Chiusano, Runar Bjarnason",
+    "description": "Building pure functional libraries, monads, and streaming abstractions.",
+    "yearOfPublication": 2014
+  },
+  {
+    "title": "Programming Elixir",
+    "author": "Dave Thomas",
+    "description": "Functional, concurrent, fault-tolerant programming on the BEAM.",
+    "yearOfPublication": 2014
+  },
+  {
+    "title": "Programming Erlang",
+    "author": "Joe Armstrong",
+    "description": "Software for a concurrent world by Erlang's co-creator.",
+    "yearOfPublication": 2007
+  },
+  {
+    "title": "The Little Schemer",
+    "author": "Daniel P. Friedman, Matthias Felleisen",
+    "description": "Playful Socratic introduction to recursion and the Y combinator.",
+    "yearOfPublication": 1974
+  },
+  {
+    "title": "The Seasoned Schemer",
+    "author": "Daniel P. Friedman, Matthias Felleisen",
+    "description": "Continuations, state, and advanced functional reasoning.",
+    "yearOfPublication": 1995
+  },
+  {
+    "title": "The Reasoned Schemer",
+    "author": "Daniel P. Friedman, William E. Byrd, Oleg Kiselyov",
+    "description": "Relational and logic programming through miniKanren.",
+    "yearOfPublication": 2005
+  },
+  {
+    "title": "The Little Typer",
+    "author": "Daniel P. Friedman, David Thrane Christiansen",
+    "description": "Gentle introduction to dependent types and proofs as programs.",
+    "yearOfPublication": 2018
+  },
+  {
+    "title": "Practical Common Lisp",
+    "author": "Peter Seibel",
+    "description": "Modern, hands-on introduction to Common Lisp and macros.",
+    "yearOfPublication": 2005
+  },
+  {
+    "title": "On Lisp",
+    "author": "Paul Graham",
+    "description": "Advanced macro programming and bottom-up software design.",
+    "yearOfPublication": 1993
+  },
+  {
+    "title": "Paradigms of Artificial Intelligence Programming",
+    "author": "Peter Norvig",
+    "description": "Classic case studies in Common Lisp demonstrating clean software engineering.",
+    "yearOfPublication": 1992
+  },
+  {
+    "title": "Artificial Intelligence: A Modern Approach",
+    "author": "Stuart Russell, Peter Norvig",
+    "description": "Standard comprehensive textbook on search, logic, planning, and learning.",
+    "yearOfPublication": 1995
+  },
+  {
+    "title": "Pattern Recognition and Machine Learning",
+    "author": "Christopher M. Bishop",
+    "description": "Bayesian and probabilistic foundation for modern machine learning.",
+    "yearOfPublication": 2006
+  },
+  {
+    "title": "Deep Learning",
+    "author": "Ian Goodfellow, Yoshua Bengio, Aaron Courville",
+    "description": "Mathematical and architectural foundations of deep neural networks.",
+    "yearOfPublication": 2016
+  },
+  {
+    "title": "The Elements of Statistical Learning",
+    "author": "Trevor Hastie, Robert Tibshirani, Jerome Friedman",
+    "description": "Rigorous reference on supervised learning, boosting, trees, and kernels.",
+    "yearOfPublication": 2001
+  },
+  {
+    "title": "An Introduction to Statistical Learning",
+    "author": "Gareth James, Daniela Witten, Trevor Hastie, Robert Tibshirani",
+    "description": "Accessible introduction to statistical modeling and machine learning.",
+    "yearOfPublication": 2013
+  },
+  {
+    "title": "Reinforcement Learning: An Introduction",
+    "author": "Richard S. Sutton, Andrew G. Barto",
+    "description": "Definitive textbook on MDPs, temporal-difference learning, and policy gradients.",
+    "yearOfPublication": 1998
+  },
+  {
+    "title": "Probabilistic Machine Learning: An Introduction",
+    "author": "Kevin P. Murphy",
+    "description": "Modern, exhaustive guide to probabilistic models and deep learning.",
+    "yearOfPublication": 2022
+  },
+  {
+    "title": "Probabilistic Machine Learning: Advanced Topics",
+    "author": "Kevin P. Murphy",
+    "description": "Variational inference, generative models, and causal discovery.",
+    "yearOfPublication": 2023
+  },
+  {
+    "title": "Hands-On Machine Learning with Scikit-Learn, Keras, and TensorFlow",
+    "author": "Aurelien Geron",
+    "description": "Practical end-to-end guide to building production ML systems.",
+    "yearOfPublication": 2017
+  },
+  {
+    "title": "Understanding Machine Learning: From Theory to Algorithms",
+    "author": "Shai Shalev-Shwartz, Shai Ben-David",
+    "description": "Theoretical foundations including PAC learning, VC dimension, and Rademacher complexity.",
+    "yearOfPublication": 2014
+  },
+  {
+    "title": "Foundations of Machine Learning",
+    "author": "Mehryar Mohri, Afshin Rostamizadeh, Ameet Talwalkar",
+    "description": "Graduate textbook on generalization bounds, SVMs, and online learning.",
+    "yearOfPublication": 2012
+  },
+  {
+    "title": "Speech and Language Processing",
+    "author": "Daniel Jurafsky, James H. Martin",
+    "description": "Comprehensive reference on NLP, linguistics, transformers, and speech.",
+    "yearOfPublication": 2000
+  },
+  {
+    "title": "Information Theory, Inference, and Learning Algorithms",
+    "author": "David J. C. MacKay",
+    "description": "Unified treatment of coding theory, Bayesian inference, and neural networks.",
+    "yearOfPublication": 2003
+  },
+  {
+    "title": "Elements of Information Theory",
+    "author": "Thomas M. Cover, Joy A. Thomas",
+    "description": "Classic textbook on entropy, source coding, and channel capacity.",
+    "yearOfPublication": 1991
+  },
+  {
+    "title": "Causality: Models, Reasoning, and Inference",
+    "author": "Judea Pearl",
+    "description": "Formal framework for causal graphs, do-calculus, and counterfactuals.",
+    "yearOfPublication": 2000
+  },
+  {
+    "title": "The Book of Why",
+    "author": "Judea Pearl, Dana Mackenzie",
+    "description": "Accessible account of the causal revolution in science and AI.",
+    "yearOfPublication": 2018
+  },
+  {
+    "title": "Probabilistic Graphical Models",
+    "author": "Daphne Koller, Nir Friedman",
+    "description": "Bayesian networks, Markov random fields, and structured inference.",
+    "yearOfPublication": 2009
+  },
+  {
+    "title": "Computer Vision: Algorithms and Applications",
+    "author": "Richard Szeliski",
+    "description": "Comprehensive guide to image processing, 3D reconstruction, and recognition.",
+    "yearOfPublication": 2010
+  },
+  {
+    "title": "Multiple View Geometry in Computer Vision",
+    "author": "Richard Hartley, Andrew Zisserman",
+    "description": "Projective geometry for cameras, stereo vision, and structure from motion.",
+    "yearOfPublication": 2000
+  },
+  {
+    "title": "Physically Based Rendering",
+    "author": "Matt Pharr, Wenzel Jakob, Greg Humphreys",
+    "description": "Academy Award-winning literate program of a production ray tracer.",
+    "yearOfPublication": 2004
+  },
+  {
+    "title": "Real-Time Rendering",
+    "author": "Tomas Akenine-Moller, Eric Haines, Naty Hoffman",
+    "description": "Authoritative guide to GPU pipelines, shading, and interactive graphics.",
+    "yearOfPublication": 1999
+  },
+  {
+    "title": "Fundamentals of Computer Graphics",
+    "author": "Steve Marschner, Peter Shirley",
+    "description": "Clear introduction to ray tracing, rasterization, and geometric modeling.",
+    "yearOfPublication": 2002
+  },
+  {
+    "title": "Introduction to Modern Cryptography",
+    "author": "Jonathan Katz, Yehuda Lindell",
+    "description": "Rigorous provable-security approach to symmetric and public-key cryptography.",
+    "yearOfPublication": 2007
+  },
+  {
+    "title": "Serious Cryptography",
+    "author": "Jean-Philippe Aumasson",
+    "description": "Practical guide to modern encryption, hashes, TLS, and pitfalls.",
+    "yearOfPublication": 2017
+  },
+  {
+    "title": "Cryptography Engineering",
+    "author": "Niels Ferguson, Bruce Schneier, Tadayoshi Kohno",
+    "description": "Design principles and implementation details for cryptographic systems.",
+    "yearOfPublication": 2010
+  },
+  {
+    "title": "Applied Cryptography",
+    "author": "Bruce Schneier",
+    "description": "Classic encyclopedic survey of cryptographic protocols and algorithms.",
+    "yearOfPublication": 1993
+  },
+  {
+    "title": "Security Engineering",
+    "author": "Ross Anderson",
+    "description": "Comprehensive guide to building dependable distributed systems under attack.",
+    "yearOfPublication": 2001
+  },
+  {
+    "title": "The Web Application Hacker's Handbook",
+    "author": "Dafydd Stuttard, Marcus Pinto",
+    "description": "Finding and exploiting security flaws in modern web applications.",
+    "yearOfPublication": 2007
+  },
+  {
+    "title": "Hacking: The Art of Exploitation",
+    "author": "Jon Erickson",
+    "description": "Low-level look at memory corruption, shellcode, and network security.",
+    "yearOfPublication": 2003
+  },
+  {
+    "title": "The Art of Software Security Assessment",
+    "author": "Mark Dowd, John McDonald, Justin Schuh",
+    "description": "Systematic code auditing for identifying subtle software vulnerabilities.",
+    "yearOfPublication": 2006
+  },
+  {
+    "title": "Real-World Cryptography",
+    "author": "David Wong",
+    "description": "How cryptography is deployed in TLS, Signal, Noise, and post-quantum systems.",
+    "yearOfPublication": 2021
+  },
+  {
+    "title": "A Philosophy of Software Design",
+    "author": "John Ousterhout",
+    "description": "Managing software complexity through deep modules and clear abstractions.",
+    "yearOfPublication": 2018
+  },
+  {
+    "title": "Working Effectively with Legacy Code",
+    "author": "Michael Feathers",
+    "description": "Practical strategies for safely testing and refactoring untested codebases.",
+    "yearOfPublication": 2004
+  },
+  {
+    "title": "Test-Driven Development: By Example",
+    "author": "Kent Beck",
+    "description": "Foundational guide to red-green-refactor software development.",
+    "yearOfPublication": 2002
+  },
+  {
+    "title": "Growing Object-Oriented Software, Guided by Tests",
+    "author": "Steve Freeman, Nat Pryce",
+    "description": "End-to-end TDD for designing cohesive, loosely coupled systems.",
+    "yearOfPublication": 2009
+  },
+  {
+    "title": "Unit Testing Principles, Practices, and Patterns",
+    "author": "Vladimir Khorikov",
+    "description": "Distinguishing valuable unit tests from brittle ones.",
+    "yearOfPublication": 2020
+  },
+  {
+    "title": "Continuous Delivery",
+    "author": "Jez Humble, David Farley",
+    "description": "Reliable software releases through build, test, and deployment automation.",
+    "yearOfPublication": 2010
+  },
+  {
+    "title": "Accelerate",
+    "author": "Nicole Forsgren, Jez Humble, Gene Kim",
+    "description": "Empirical science of lean software and DevOps high-performing teams.",
+    "yearOfPublication": 2018
+  },
+  {
+    "title": "Building Microservices",
+    "author": "Sam Newman",
+    "description": "Designing fine-grained systems, boundaries, and operational maturity.",
+    "yearOfPublication": 2015
+  },
+  {
+    "title": "Fundamentals of Software Architecture",
+    "author": "Mark Richards, Neal Ford",
+    "description": "Engineering approach to architectural styles, trade-offs, and fitness functions.",
+    "yearOfPublication": 2020
+  },
+  {
+    "title": "Software Engineering at Google",
+    "author": "Titus Winters, Tom Manshreck, Hyrum Wright",
+    "description": "Lessons learned from programming over time at massive scale.",
+    "yearOfPublication": 2020
+  },
+  {
+    "title": "Staff Engineer",
+    "author": "Will Larson",
+    "description": "Leadership beyond the management track for senior technical contributors.",
+    "yearOfPublication": 2021
+  },
+  {
+    "title": "System Design Interview, Vol. 1",
+    "author": "Alex Xu",
+    "description": "Structured walkthroughs of scalable distributed system architectures.",
+    "yearOfPublication": 2020
+  },
+  {
+    "title": "System Design Interview, Vol. 2",
+    "author": "Alex Xu, Sahn Lam",
+    "description": "Further deep dives into geospatial, payment, and metrics systems.",
+    "yearOfPublication": 2022
+  },
+  {
+    "title": "Systems Performance",
+    "author": "Brendan Gregg",
+    "description": "Enterprise and cloud performance analysis using Linux observability tools.",
+    "yearOfPublication": 2013
+  },
+  {
+    "title": "BPF Performance Tools",
+    "author": "Brendan Gregg",
+    "description": "Linux system and application observability with eBPF.",
+    "yearOfPublication": 2019
+  },
+  {
+    "title": "The Art of Multiprocessor Programming",
+    "author": "Maurice Herlihy, Nir Shavit",
+    "description": "Foundations of lock-free data structures, consensus, and transactional memory.",
+    "yearOfPublication": 2008
+  },
+  {
+    "title": "Is Parallel Programming Hard, And, If So, What Can You Do About It?",
+    "author": "Paul E. McKenney",
+    "description": "Deep engineering guide to RCU, memory barriers, and SMP scalability.",
+    "yearOfPublication": 2011
+  },
+  {
+    "title": "Seven Concurrency Models in Seven Weeks",
+    "author": "Paul Butcher",
+    "description": "Tour of threads, actors, CSP, STM, data parallelism, and Lambda architectures.",
+    "yearOfPublication": 2014
+  },
+  {
+    "title": "Seven Languages in Seven Weeks",
+    "author": "Bruce A. Tate",
+    "description": "Pragmatic tour of Ruby, Io, Prolog, Scala, Erlang, Clojure, and Haskell.",
+    "yearOfPublication": 2010
+  },
+  {
+    "title": "Seven Databases in Seven Weeks",
+    "author": "Luc Perkins, Eric Redmond, Jim R. Wilson",
+    "description": "Exploring relational, document, column-family, key-value, and graph stores.",
+    "yearOfPublication": 2012
+  },
+  {
+    "title": "Specifying Systems",
+    "author": "Leslie Lamport",
+    "description": "The TLA+ language and tools for formally specifying concurrent systems.",
+    "yearOfPublication": 2002
+  },
+  {
+    "title": "Practical TLA+",
+    "author": "Hillel Wayne",
+    "description": "Planning driven development using formal models to catch design bugs early.",
+    "yearOfPublication": 2018
+  },
+  {
+    "title": "Software Abstractions",
+    "author": "Daniel Jackson",
+    "description": "Lightweight formal modeling of software designs using Alloy.",
+    "yearOfPublication": 2006
+  },
+  {
+    "title": "Certified Programming with Dependent Types",
+    "author": "Adam Chlipala",
+    "description": "Pragmatic engineering of machine-checked proofs in Coq.",
+    "yearOfPublication": 2013
+  },
+  {
+    "title": "Software Foundations, Vol. 1: Logical Foundations",
+    "author": "Benjamin C. Pierce",
+    "description": "Interactive introduction to logic, functional programming, and Coq proofs.",
+    "yearOfPublication": 2010
+  },
+  {
+    "title": "Quantum Computation and Quantum Information",
+    "author": "Michael A. Nielsen, Isaac L. Chuang",
+    "description": "The Mike and Ike bible of quantum algorithms and quantum error correction.",
+    "yearOfPublication": 2000
+  },
+  {
+    "title": "Quantum Computing Since Democritus",
+    "author": "Scott Aaronson",
+    "description": "Witty, deep tour of complexity theory, quantum mechanics, and philosophy.",
+    "yearOfPublication": 2013
+  },
+  {
+    "title": "Godel, Escher, Bach: An Eternal Golden Braid",
+    "author": "Douglas R. Hofstadter",
+    "description": "Pulitzer-winning exploration of self-reference, formal systems, and intelligence.",
+    "yearOfPublication": 1979
+  },
+  {
+    "title": "The Annotated Turing",
+    "author": "Charles Petzold",
+    "description": "Guided tour through Alan Turing's historic 1936 paper on computability.",
+    "yearOfPublication": 2008
+  },
+  {
+    "title": "The Information: A History, a Theory, a Flood",
+    "author": "James Gleick",
+    "description": "Sweeping history of information from talking drums to Claude Shannon.",
+    "yearOfPublication": 2011
+  },
+  {
+    "title": "The Soul of a New Machine",
+    "author": "Tracy Kidder",
+    "description": "Pulitzer-winning chronicle of building a minicomputer under intense pressure.",
+    "yearOfPublication": 1981
+  },
+  {
+    "title": "Hackers: Heroes of the Computer Revolution",
+    "author": "Steven Levy",
+    "description": "History of MIT, Homebrew Computer Club, and early hacker culture.",
+    "yearOfPublication": 1984
+  },
+  {
+    "title": "Dealers of Lightning",
+    "author": "Michael A. Hiltzik",
+    "description": "Inside Xerox PARC and the invention of modern personal computing.",
+    "yearOfPublication": 1999
+  },
+  {
+    "title": "The Dream Machine",
+    "author": "M. Mitchell Waldrop",
+    "description": "J.C.R. Licklider and the origins of interactive computing and the Internet.",
+    "yearOfPublication": 2001
+  },
+  {
+    "title": "Where Wizards Stay Up Late",
+    "author": "Katie Hafner, Matthew Lyon",
+    "description": "The origins of the ARPANET and the Internet.",
+    "yearOfPublication": 1996
+  },
+  {
+    "title": "Masters of Doom",
+    "author": "David Kushner",
+    "description": "How John Carmack and John Romero transformed 3D graphics and gaming.",
+    "yearOfPublication": 2003
+  },
+  {
+    "title": "Game Engine Architecture",
+    "author": "Jason Gregory",
+    "description": "Comprehensive guide to the theory and practice of AAA game engines.",
+    "yearOfPublication": 2009
+  },
+  {
+    "title": "Game Programming Patterns",
+    "author": "Robert Nystrom",
+    "description": "Clean architectural patterns tailored for real-time game loops and performance.",
+    "yearOfPublication": 2014
+  },
+  {
+    "title": "Hacker's Delight",
+    "author": "Henry S. Warren Jr.",
+    "description": "Compendium of bit-manipulation tricks and low-level arithmetic optimizations.",
+    "yearOfPublication": 2002
+  },
+  {
+    "title": "Writing Solid Code",
+    "author": "Steve Maguire",
+    "description": "Techniques for writing bug-free C code through assertions and defensive design.",
+    "yearOfPublication": 1993
+  },
+  {
+    "title": "Debugging",
+    "author": "David J. Agans",
+    "description": "Nine indispensable rules for finding even the most elusive software and hardware problems.",
+    "yearOfPublication": 2002
+  },
+  {
+    "title": "Why Programs Fail",
+    "author": "Andreas Zeller",
+    "description": "Systematic scientific methodology and delta debugging for locating defects.",
+    "yearOfPublication": 2005
+  },
+  {
+    "title": "Introduction to Information Retrieval",
+    "author": "Christopher D. Manning, Prabhakar Raghavan, Hinrich Schutze",
+    "description": "Foundational text on search engines, inverted indexes, TF-IDF, and ranking.",
+    "yearOfPublication": 2008
+  },
+  {
+    "title": "Mining of Massive Datasets",
+    "author": "Jure Leskovec, Anand Rajaraman, Jeffrey D. Ullman",
+    "description": "Algorithms for streaming, locality-sensitive hashing, PageRank, and recommenders.",
+    "yearOfPublication": 2011
+  },
+  {
+    "title": "Network Science",
+    "author": "Albert-Laszlo Barabasi",
+    "description": "Mathematical and computational study of complex networks.",
+    "yearOfPublication": 2016
+  },
+  {
+    "title": "Networks, Crowds, and Markets",
+    "author": "David Easley, Jon Kleinberg",
+    "description": "Graph theory, game theory, and information cascades in networked systems.",
+    "yearOfPublication": 2010
+  },
+  {
+    "title": "Algorithmic Game Theory",
+    "author": "Noam Nisan, Tim Roughgarden, Eva Tardos, Vijay V. Vazirani",
+    "description": "Intersection of computer science, economics, and mechanism design.",
+    "yearOfPublication": 2007
+  },
+  {
+    "title": "Twenty Lectures on Algorithmic Game Theory",
+    "author": "Tim Roughgarden",
+    "description": "Accessible graduate introduction to auctions, equilibria, and price of anarchy.",
+    "yearOfPublication": 2016
+  },
+  {
+    "title": "Algorithms Illuminated, Part 1: The Basics",
+    "author": "Tim Roughgarden",
+    "description": "Clear, self-contained guide to asymptotic analysis and divide-and-conquer.",
+    "yearOfPublication": 2017
+  },
+  {
+    "title": "Algorithms Illuminated, Part 2: Graph Algorithms and Data Structures",
+    "author": "Tim Roughgarden",
+    "description": "Graph search, shortest paths, heaps, and hash tables.",
+    "yearOfPublication": 2018
+  },
+  {
+    "title": "Algorithms Illuminated, Part 3: Greedy Algorithms and Dynamic Programming",
+    "author": "Tim Roughgarden",
+    "description": "Greedy scheduling, Huffman coding, MSTs, and dynamic programming.",
+    "yearOfPublication": 2019
+  },
+  {
+    "title": "Algorithms Illuminated, Part 4: Algorithms for NP-Hard Problems",
+    "author": "Tim Roughgarden",
+    "description": "Heuristics, local search, and recognizing intractable problems.",
+    "yearOfPublication": 2020
+  },
+  {
+    "title": "Competitive Programmer's Handbook",
+    "author": "Antti Laaksonen",
+    "description": "Focused guide to algorithmic problem solving and data structures.",
+    "yearOfPublication": 2017
+  },
+  {
+    "title": "Cracking the Coding Interview",
+    "author": "Gayle Laakmann McDowell",
+    "description": "189 programming problems and solutions for technical interviews.",
+    "yearOfPublication": 2008
+  },
+  {
+    "title": "Elements of Programming Interviews",
+    "author": "Adnan Aziz, Tsung-Hsien Lee, Amit Prakash",
+    "description": "Challenging algorithmic and systems problems with crisp solutions.",
+    "yearOfPublication": 2012
+  },
+  {
+    "title": "Elements of Programming",
+    "author": "Alexander Stepanov, Paul McJones",
+    "description": "Mathematical foundations of generic programming from the creator of the C++ STL.",
+    "yearOfPublication": 2009
+  },
+  {
+    "title": "From Mathematics to Generic Programming",
+    "author": "Alexander A. Stepanov, Daniel E. Rose",
+    "description": "Connecting ancient mathematical algorithms to modern generic software.",
+    "yearOfPublication": 2014
+  },
+  {
+    "title": "Software Design for Flexibility",
+    "author": "Chris Hanson, Gerald Jay Sussman",
+    "description": "Building evolvable, additive software systems using combinators and propagators.",
+    "yearOfPublication": 2021
+  },
+  {
+    "title": "The Architecture of Open Source Applications, Vol. 1",
+    "author": "Amy Brown, Greg Wilson",
+    "description": "Real-world design case studies of 25 major open-source systems.",
+    "yearOfPublication": 2011
+  },
+  {
+    "title": "The Architecture of Open Source Applications, Vol. 2",
+    "author": "Amy Brown, Greg Wilson",
+    "description": "Architectural lessons from Git, SQLite, Nginx, ZeroMQ, and more.",
+    "yearOfPublication": 2012
+  },
+  {
+    "title": "500 Lines or Less",
+    "author": "Michael DiBernardo",
+    "description": "Compact, illuminating implementations of real systems in under 500 lines.",
+    "yearOfPublication": 2016
+  },
+  {
+    "title": "Crafting a Compiler",
+    "author": "Charles N. Fischer, Ron K. Cytron, Richard J. LeBlanc Jr.",
+    "description": "Practical textbook on modern compiler design and construction.",
+    "yearOfPublication": 2009
+  },
+  {
+    "title": "Linkers and Loaders",
+    "author": "John R. Levine",
+    "description": "Everything about object files, relocation, dynamic linking, and ELF/PE formats.",
+    "yearOfPublication": 1999
+  },
+  {
+    "title": "The Garbage Collection Handbook",
+    "author": "Richard Jones, Antony Hosking, Eliot Moss",
+    "description": "Comprehensive reference on automatic memory management algorithms.",
+    "yearOfPublication": 2011
+  },
+  {
+    "title": "Virtual Machines: Versatile Platforms for Systems and Processes",
+    "author": "Jim Smith, Ravi Nair",
+    "description": "Architecture of process and system virtual machines, JITs, and binary translation.",
+    "yearOfPublication": 2005
+  },
+  {
+    "title": "Computer Architecture: A Minimalist Perspective",
+    "author": "William F. Gilreath, Phillip A. Laplante",
+    "description": "Exploring one-instruction-set and minimalist CPU architectures.",
+    "yearOfPublication": 2003
+  },
+  {
+    "title": "Digital Design and Computer Architecture",
+    "author": "Sarah L. Harris, David Money Harris",
+    "description": "From digital logic gates and Verilog to a full RISC-V processor.",
+    "yearOfPublication": 2007
+  },
+  {
+    "title": "Structured Computer Organization",
+    "author": "Andrew S. Tanenbaum, Todd Austin",
+    "description": "Multilevel view of computers from digital logic to assembly.",
+    "yearOfPublication": 1976
+  },
+  {
+    "title": "Modern Processor Design",
+    "author": "John Paul Shen, Mikko H. Lipasti",
+    "description": "Fundamentals of superscalar processors and out-of-order execution.",
+    "yearOfPublication": 2004
+  },
+  {
+    "title": "High Performance Browser Networking",
+    "author": "Ilya Grigorik",
+    "description": "TCP, TLS, HTTP/2, WebRTC, and WebSockets for fast web applications.",
+    "yearOfPublication": 2013
+  },
+  {
+    "title": "HTTP: The Definitive Guide",
+    "author": "David Gourley, Brian Totty",
+    "description": "Complete reference to HTTP semantics, caching, proxies, and headers.",
+    "yearOfPublication": 2002
+  },
+  {
+    "title": "RESTful Web APIs",
+    "author": "Leonard Richardson, Mike Amundsen, Sam Ruby",
+    "description": "Designing hypermedia-driven and pragmatic RESTful services.",
+    "yearOfPublication": 2013
+  },
+  {
+    "title": "API Design Patterns",
+    "author": "JJ Geewax",
+    "description": "Reusable design patterns for clean, evolvable web APIs.",
+    "yearOfPublication": 2021
+  },
+  {
+    "title": "Enterprise Integration Patterns",
+    "author": "Gregor Hohpe, Bobby Woolf",
+    "description": "Designing, building, and deploying messaging solutions.",
+    "yearOfPublication": 2003
+  },
+  {
+    "title": "Streaming Systems",
+    "author": "Tyler Akidau, Slava Chernyak, Reuven Lax",
+    "description": "The what, where, when, and how of large-scale data processing.",
+    "yearOfPublication": 2018
+  },
+  {
+    "title": "Kafka: The Definitive Guide",
+    "author": "Gwen Shapira, Todd Palino, Rajini Sivaram, Krit Petty",
+    "description": "Real-time data and stream processing at scale with Apache Kafka.",
+    "yearOfPublication": 2017
+  },
+  {
+    "title": "Kubernetes: Up and Running",
+    "author": "Brendan Burns, Joe Beda, Kelsey Hightower, Lachlan Evenson",
+    "description": "Dive into the future of infrastructure with container orchestration.",
+    "yearOfPublication": 2017
+  },
+  {
+    "title": "Docker Deep Dive",
+    "author": "Nigel Poulton",
+    "description": "Clear, thorough guide to containers, images, and OCI internals.",
+    "yearOfPublication": 2017
+  },
+  {
+    "title": "Terraform: Up & Running",
+    "author": "Yevgeniy Brikman",
+    "description": "Writing infrastructure as code with repeatable patterns.",
+    "yearOfPublication": 2017
+  },
+  {
+    "title": "Observability Engineering",
+    "author": "Charity Majors, Liz Fong-Jones, George Miranda",
+    "description": "Achieving production excellence with structured events and tracing.",
+    "yearOfPublication": 2022
+  },
+  {
+    "title": "Data-Oriented Design",
+    "author": "Richard Fabian",
+    "description": "Structuring data for CPU cache locality and high performance.",
+    "yearOfPublication": 2018
+  },
+  {
+    "title": "Algorithms for Modern Hardware",
+    "author": "Sergey Slotin",
+    "description": "Writing CPU-friendly algorithms leveraging SIMD, caching, and branch prediction.",
+    "yearOfPublication": 2022
+  },
+  {
+    "title": "Computer Graphics: Principles and Practice",
+    "author": "John F. Hughes, Andries van Dam, Morgan McGuire, David F. Sklar, James D. Foley",
+    "description": "Classic encyclopedic reference on computer graphics.",
+    "yearOfPublication": 1990
+  },
+  {
+    "title": "The Nature of Code",
+    "author": "Daniel Shiffman",
+    "description": "Simulating natural systems, physics, and autonomous agents in code.",
+    "yearOfPublication": 2012
+  },
+  {
+    "title": "The Design of Everyday Things",
+    "author": "Don Norman",
+    "description": "Foundational principles of human-centered design and usability.",
+    "yearOfPublication": 1988
+  },
+  {
+    "title": "Don't Make Me Think",
+    "author": "Steve Krug",
+    "description": "Common-sense approach to web and mobile usability.",
+    "yearOfPublication": 2000
+  },
+  {
+    "title": "The Visual Display of Quantitative Information",
+    "author": "Edward R. Tufte",
+    "description": "Masterclass in clear, honest data visualization.",
+    "yearOfPublication": 1983
+  },
+  {
+    "title": "Mastering Regular Expressions",
+    "author": "Jeffrey E. F. Friedl",
+    "description": "Deep understanding of NFA/DFA regex engines and pattern optimization.",
+    "yearOfPublication": 1997
+  },
+  {
+    "title": "Pro Git",
+    "author": "Scott Chacon, Ben Straub",
+    "description": "Comprehensive guide to Git internals, branching, and workflows.",
+    "yearOfPublication": 2009
+  },
+  {
+    "title": "The Art of Readable Code",
+    "author": "Dustin Boswell, Trevor Foucher",
+    "description": "Simple, practical techniques for writing clearer code.",
+    "yearOfPublication": 2011
+  },
+  {
+    "title": "Peopleware",
+    "author": "Tom DeMarco, Timothy Lister",
+    "description": "Productive projects and teams in software engineering.",
+    "yearOfPublication": 1987
+  },
+  {
+    "title": "The Phoenix Project",
+    "author": "Gene Kim, Kevin Behr, George Spafford",
+    "description": "Novel about IT, DevOps, and helping businesses win.",
+    "yearOfPublication": 2013
+  },
+  {
+    "title": "Team Topologies",
+    "author": "Matthew Skelton, Manuel Pais",
+    "description": "Organizing business and technology teams for fast flow.",
+    "yearOfPublication": 2019
+  },
+  {
+    "title": "An Elegant Puzzle",
+    "author": "Will Larson",
+    "description": "Systems of engineering management for growing tech organizations.",
+    "yearOfPublication": 2019
+  },
+  {
+    "title": "The Manager's Path",
+    "author": "Camille Fournier",
+    "description": "Guide for tech leaders navigating growth and change.",
+    "yearOfPublication": 2017
+  },
+  {
+    "title": "Thinking in Systems",
+    "author": "Donella H. Meadows",
+    "description": "Primer on feedback loops, stocks, flows, and complex system behavior.",
+    "yearOfPublication": 2008
+  },
+  {
+    "title": "The Sciences of the Artificial",
+    "author": "Herbert A. Simon",
+    "description": "Classic reflection on design, complexity, and artificial intelligence.",
+    "yearOfPublication": 1969
+  },
+  {
+    "title": "Perceptrons",
+    "author": "Marvin Minsky, Seymour Papert",
+    "description": "Landmark computational geometry analysis of early neural networks.",
+    "yearOfPublication": 1969
+  },
+  {
+    "title": "Natural Language Processing with Transformers",
+    "author": "Lewis Tunstall, Leandro von Werra, Thomas Wolf",
+    "description": "Building language applications with modern transformer models.",
+    "yearOfPublication": 2022
+  },
+  {
+    "title": "Build a Large Language Model (From Scratch)",
+    "author": "Sebastian Raschka",
+    "description": "Step-by-step implementation of attention, pretraining, and fine-tuning.",
+    "yearOfPublication": 2024
+  },
+  {
+    "title": "Designing Machine Learning Systems",
+    "author": "Chip Huyen",
+    "description": "Iterative process for production-ready machine learning applications.",
+    "yearOfPublication": 2022
+  },
+  {
+    "title": "AI Engineering",
+    "author": "Chip Huyen",
+    "description": "Building reliable applications with foundation models, evaluation, and RAG.",
+    "yearOfPublication": 2025
+  },
+  {
+    "title": "Deep Learning with Python",
+    "author": "Francois Chollet",
+    "description": "Intuitive, practical introduction to deep learning by the creator of Keras.",
+    "yearOfPublication": 2017
+  },
+  {
+    "title": "Understanding Deep Learning",
+    "author": "Simon J. D. Prince",
+    "description": "Modern visual and mathematical textbook covering transformers and diffusion.",
+    "yearOfPublication": 2023
+  },
+  {
+    "title": "Mathematics for Machine Learning",
+    "author": "Marc Peter Deisenroth, A. Aldo Faisal, Cheng Soon Ong",
+    "description": "Linear algebra, analytic geometry, matrix calculus, and probability for ML.",
+    "yearOfPublication": 2020
+  },
+  {
+    "title": "Statistical Rethinking",
+    "author": "Richard McElreath",
+    "description": "Bayesian course with examples in causal inference and multilevel modeling.",
+    "yearOfPublication": 2015
+  },
+  {
+    "title": "Bayesian Data Analysis",
+    "author": "Andrew Gelman, John B. Carlin, Hal S. Stern, David B. Dunson, Aki Vehtari, Donald B. Rubin",
+    "description": "The definitive reference on Bayesian statistical modeling and MCMC.",
+    "yearOfPublication": 1995
+  },
+  {
+    "title": "Gaussian Processes for Machine Learning",
+    "author": "Carl Edward Rasmussen, Christopher K. I. Williams",
+    "description": "Comprehensive reference on kernel-based Bayesian nonparametric modeling.",
+    "yearOfPublication": 2006
+  },
+  {
+    "title": "Concrete Mathematics",
+    "author": "Ronald L. Graham, Donald E. Knuth, Oren Patashnik",
+    "description": "Foundation for computer science: sums, recurrences, number theory, and generating functions.",
+    "yearOfPublication": 1989
+  },
+  {
+    "title": "Discrete Mathematics and Its Applications",
+    "author": "Kenneth H. Rosen",
+    "description": "Comprehensive introduction to logic, sets, graphs, and counting.",
+    "yearOfPublication": 1988
+  },
+  {
+    "title": "Discrete Mathematics with Applications",
+    "author": "Susanna S. Epp",
+    "description": "Clear, proof-focused introduction to discrete math for CS students.",
+    "yearOfPublication": 1990
+  },
+  {
+    "title": "Proofs from THE BOOK",
+    "author": "Martin Aigner, Gunter M. Ziegler",
+    "description": "Collection of the most elegant proofs across number theory, geometry, and combinatorics.",
+    "yearOfPublication": 1998
+  },
+  {
+    "title": "How to Prove It: A Structured Approach",
+    "author": "Daniel J. Velleman",
+    "description": "Essential bridge to rigorous mathematical proof writing.",
+    "yearOfPublication": 1994
+  },
+  {
+    "title": "Book of Proof",
+    "author": "Richard Hammack",
+    "description": "Accessible introduction to logic, sets, relations, and proof techniques.",
+    "yearOfPublication": 2009
+  },
+  {
+    "title": "How to Solve It",
+    "author": "George Polya",
+    "description": "Timeless heuristics for mathematical problem solving.",
+    "yearOfPublication": 1945
+  },
+  {
+    "title": "Mathematics and Plausible Reasoning, Vol. 1",
+    "author": "George Polya",
+    "description": "Induction and analogy in mathematical discovery.",
+    "yearOfPublication": 1954
+  },
+  {
+    "title": "The Princeton Companion to Mathematics",
+    "author": "Timothy Gowers, June Barrow-Green, Imre Leader",
+    "description": "Monumental one-volume overview of modern pure mathematics.",
+    "yearOfPublication": 2008
+  },
+  {
+    "title": "The Princeton Companion to Applied Mathematics",
+    "author": "Nicholas J. Higham",
+    "description": "Authoritative guide to applied math, modeling, and scientific computing.",
+    "yearOfPublication": 2015
+  },
+  {
+    "title": "What Is Mathematics?",
+    "author": "Richard Courant, Herbert Robbins",
+    "description": "Classic elementary approach to ideas and methods of mathematics.",
+    "yearOfPublication": 1941
+  },
+  {
+    "title": "Mathematics: Its Content, Methods and Meaning",
+    "author": "A. D. Aleksandrov, A. N. Kolmogorov, M. A. Lavrent'ev",
+    "description": "Sweeping Soviet survey of all major branches of mathematics.",
+    "yearOfPublication": 1956
+  },
+  {
+    "title": "A Mathematician's Apology",
+    "author": "G. H. Hardy",
+    "description": "Famous essay on the beauty and permanence of pure mathematics.",
+    "yearOfPublication": 1940
+  },
+  {
+    "title": "A Course of Pure Mathematics",
+    "author": "G. H. Hardy",
+    "description": "Classic rigorous introduction to analysis and real functions.",
+    "yearOfPublication": 1908
+  },
+  {
+    "title": "Principles of Mathematical Analysis",
+    "author": "Walter Rudin",
+    "description": "Baby Rudin: crisp, demanding classic of real analysis.",
+    "yearOfPublication": 1953
+  },
+  {
+    "title": "Real and Complex Analysis",
+    "author": "Walter Rudin",
+    "description": "Papa Rudin: unified graduate treatment of measure theory and complex analysis.",
+    "yearOfPublication": 1966
+  },
+  {
+    "title": "Functional Analysis",
+    "author": "Walter Rudin",
+    "description": "Grandpa Rudin: topological vector spaces, Banach algebras, and spectral theory.",
+    "yearOfPublication": 1973
+  },
+  {
+    "title": "Understanding Analysis",
+    "author": "Stephen Abbott",
+    "description": "Intuitive, conversational introduction to real analysis.",
+    "yearOfPublication": 2001
+  },
+  {
+    "title": "Analysis I",
+    "author": "Terence Tao",
+    "description": "Rigorous construction of numbers, sequences, series, and calculus from Peano axioms.",
+    "yearOfPublication": 2006
+  },
+  {
+    "title": "Analysis II",
+    "author": "Terence Tao",
+    "description": "Metric spaces, uniform convergence, Fourier series, and Lebesgue integration.",
+    "yearOfPublication": 2006
+  },
+  {
+    "title": "An Introduction to Measure Theory",
+    "author": "Terence Tao",
+    "description": "Clear graduate exposition of Lebesgue measure and integration.",
+    "yearOfPublication": 2011
+  },
+  {
+    "title": "Calculus",
+    "author": "Michael Spivak",
+    "description": "Rigorous, proof-based calculus bridging high school math and real analysis.",
+    "yearOfPublication": 1967
+  },
+  {
+    "title": "Calculus on Manifolds",
+    "author": "Michael Spivak",
+    "description": "Compact classic on multivariable calculus, differential forms, and Stokes' theorem.",
+    "yearOfPublication": 1965
+  },
+  {
+    "title": "Calculus, Vol. 1",
+    "author": "Tom M. Apostol",
+    "description": "One-variable calculus with an introduction to linear algebra.",
+    "yearOfPublication": 1961
+  },
+  {
+    "title": "Calculus, Vol. 2",
+    "author": "Tom M. Apostol",
+    "description": "Multivariable calculus, linear algebra, and differential equations.",
+    "yearOfPublication": 1962
+  },
+  {
+    "title": "Mathematical Analysis",
+    "author": "Tom M. Apostol",
+    "description": "Thorough undergraduate and graduate reference on analysis.",
+    "yearOfPublication": 1957
+  },
+  {
+    "title": "Real Analysis: Modern Techniques and Their Applications",
+    "author": "Gerald B. Folland",
+    "description": "Dense, authoritative graduate text on measure, functional, and Fourier analysis.",
+    "yearOfPublication": 1984
+  },
+  {
+    "title": "Real Analysis",
+    "author": "H. L. Royden, P. M. Fitzpatrick",
+    "description": "Classic graduate textbook on Lebesgue integration and Banach spaces.",
+    "yearOfPublication": 1963
+  },
+  {
+    "title": "Measure, Integration & Real Analysis",
+    "author": "Sheldon Axler",
+    "description": "Modern, readable graduate introduction to measure theory and Hilbert spaces.",
+    "yearOfPublication": 2020
+  },
+  {
+    "title": "Fourier Analysis: An Introduction",
+    "author": "Elias M. Stein, Rami Shakarchi",
+    "description": "Princeton Lectures in Analysis, Vol. 1: waves, heat, and Fourier series.",
+    "yearOfPublication": 2003
+  },
+  {
+    "title": "Complex Analysis",
+    "author": "Elias M. Stein, Rami Shakarchi",
+    "description": "Princeton Lectures in Analysis, Vol. 2: holomorphic functions and zeta functions.",
+    "yearOfPublication": 2003
+  },
+  {
+    "title": "Real Analysis: Measure Theory, Integration, and Hilbert Spaces",
+    "author": "Elias M. Stein, Rami Shakarchi",
+    "description": "Princeton Lectures in Analysis, Vol. 3: measure theory and harmonic analysis.",
+    "yearOfPublication": 2005
+  },
+  {
+    "title": "Functional Analysis: Introduction to Further Topics in Analysis",
+    "author": "Elias M. Stein, Rami Shakarchi",
+    "description": "Princeton Lectures in Analysis, Vol. 4: Lp spaces, distributions, and ergodic theory.",
+    "yearOfPublication": 2011
+  },
+  {
+    "title": "Visual Complex Analysis",
+    "author": "Tristan Needham",
+    "description": "Geometric, intuitive masterpiece on complex numbers and conformal mappings.",
+    "yearOfPublication": 1997
+  },
+  {
+    "title": "Visual Differential Geometry and Forms",
+    "author": "Tristan Needham",
+    "description": "Geometric approach to curvature, geodesics, and differential forms.",
+    "yearOfPublication": 2021
+  },
+  {
+    "title": "Complex Analysis (Ahlfors)",
+    "author": "Lars V. Ahlfors",
+    "description": "Classic rigorous text on analytic functions and Riemann surfaces.",
+    "yearOfPublication": 1953
+  },
+  {
+    "title": "Complex Variables and Applications",
+    "author": "James Ward Brown, Ruel V. Churchill",
+    "description": "Widely used applied introduction to complex analysis and residues.",
+    "yearOfPublication": 1948
+  },
+  {
+    "title": "Introductory Functional Analysis with Applications",
+    "author": "Erwin Kreyszig",
+    "description": "Accessible introduction to metric, Banach, and Hilbert spaces.",
+    "yearOfPublication": 1978
+  },
+  {
+    "title": "Functional Analysis, Sobolev Spaces and Partial Differential Equations",
+    "author": "Haim Brezis",
+    "description": "Clear graduate reference bridging functional analysis and PDEs.",
+    "yearOfPublication": 2010
+  },
+  {
+    "title": "Linear Algebra Done Right",
+    "author": "Sheldon Axler",
+    "description": "Determinant-free, conceptual approach to vector spaces and linear operators.",
+    "yearOfPublication": 1995
+  },
+  {
+    "title": "Introduction to Linear Algebra",
+    "author": "Gilbert Strang",
+    "description": "Intuitive, geometric, and applied linear algebra from MIT's famed lecturer.",
+    "yearOfPublication": 1993
+  },
+  {
+    "title": "Linear Algebra and Its Applications",
+    "author": "Gilbert Strang",
+    "description": "Foundational applied linear algebra covering SVD, projections, and eigenvalues.",
+    "yearOfPublication": 1976
+  },
+  {
+    "title": "Linear Algebra (Hoffman and Kunze)",
+    "author": "Kenneth Hoffman, Ray Kunze",
+    "description": "Classic rigorous proof-based linear algebra textbook.",
+    "yearOfPublication": 1961
+  },
+  {
+    "title": "Finite-Dimensional Vector Spaces",
+    "author": "Paul R. Halmos",
+    "description": "Elegant coordinate-free exposition of linear algebra.",
+    "yearOfPublication": 1942
+  },
+  {
+    "title": "Matrix Analysis",
+    "author": "Roger A. Horn, Charles R. Johnson",
+    "description": "Encyclopedic reference on matrix inequalities, eigenvalues, and decompositions.",
+    "yearOfPublication": 1985
+  },
+  {
+    "title": "Matrix Computations",
+    "author": "Gene H. Golub, Charles F. Van Loan",
+    "description": "The bible of numerical linear algebra and matrix algorithms.",
+    "yearOfPublication": 1983
+  },
+  {
+    "title": "Numerical Linear Algebra",
+    "author": "Lloyd N. Trefethen, David Bau III",
+    "description": "Crystal-clear graduate textbook on QR, SVD, conditioning, and Krylov methods.",
+    "yearOfPublication": 1997
+  },
+  {
+    "title": "Numerical Recipes",
+    "author": "William H. Press, Saul A. Teukolsky, William T. Vetterling, Brian P. Flannery",
+    "description": "The art of scientific computing with practical numerical algorithms.",
+    "yearOfPublication": 1986
+  },
+  {
+    "title": "Numerical Analysis",
+    "author": "Richard L. Burden, J. Douglas Faires",
+    "description": "Standard undergraduate introduction to root finding, quadrature, and ODE solvers.",
+    "yearOfPublication": 1978
+  },
+  {
+    "title": "Accuracy and Stability of Numerical Algorithms",
+    "author": "Nicholas J. Higham",
+    "description": "Definitive reference on floating-point arithmetic and rounding error analysis.",
+    "yearOfPublication": 1996
+  },
+  {
+    "title": "Abstract Algebra",
+    "author": "David S. Dummit, Richard M. Foote",
+    "description": "Comprehensive reference on groups, rings, modules, fields, and Galois theory.",
+    "yearOfPublication": 1991
+  },
+  {
+    "title": "Algebra",
+    "author": "Michael Artin",
+    "description": "Geometric and concrete introduction to modern abstract algebra.",
+    "yearOfPublication": 1991
+  },
+  {
+    "title": "Algebra (Lang)",
+    "author": "Serge Lang",
+    "description": "Classic graduate encyclopedic reference on modern algebra.",
+    "yearOfPublication": 1965
+  },
+  {
+    "title": "Algebra: Chapter 0",
+    "author": "Paolo Aluffi",
+    "description": "Modern graduate algebra built cleanly from the start with category theory.",
+    "yearOfPublication": 2009
+  },
+  {
+    "title": "A Book of Abstract Algebra",
+    "author": "Charles C. Pinter",
+    "description": "Remarkably clear, self-contained introduction to groups, rings, and fields.",
+    "yearOfPublication": 1982
+  },
+  {
+    "title": "Contemporary Abstract Algebra",
+    "author": "Joseph A. Gallian",
+    "description": "Accessible undergraduate algebra rich with examples and symmetry.",
+    "yearOfPublication": 1986
+  },
+  {
+    "title": "Topics in Algebra",
+    "author": "I. N. Herstein",
+    "description": "Classic problem-rich introduction to groups, rings, and linear algebra.",
+    "yearOfPublication": 1964
+  },
+  {
+    "title": "Visual Group Theory",
+    "author": "Nathan Carter",
+    "description": "Cayley diagrams and visual intuition for group theory.",
+    "yearOfPublication": 2009
+  },
+  {
+    "title": "Galois Theory",
+    "author": "Ian Stewart",
+    "description": "Lively, thorough introduction to field extensions and solvability of polynomials.",
+    "yearOfPublication": 1973
+  },
+  {
+    "title": "Introduction to Commutative Algebra",
+    "author": "M. F. Atiyah, I. G. Macdonald",
+    "description": "Concise, exercise-driven classic of commutative algebra.",
+    "yearOfPublication": 1969
+  },
+  {
+    "title": "Commutative Algebra with a View Toward Algebraic Geometry",
+    "author": "David Eisenbud",
+    "description": "Comprehensive modern reference connecting commutative rings to geometry.",
+    "yearOfPublication": 1995
+  },
+  {
+    "title": "Ideals, Varieties, and Algorithms",
+    "author": "David A. Cox, John Little, Donal O'Shea",
+    "description": "Computational algebraic geometry and Grobner bases made accessible.",
+    "yearOfPublication": 1992
+  },
+  {
+    "title": "Algebraic Geometry",
+    "author": "Robin Hartshorne",
+    "description": "Landmark graduate text on schemes, cohomology, curves, and surfaces.",
+    "yearOfPublication": 1977
+  },
+  {
+    "title": "The Rising Sea: Foundations of Algebraic Geometry",
+    "author": "Ravi Vakil",
+    "description": "Thorough, self-contained modern introduction to schemes.",
+    "yearOfPublication": 2017
+  },
+  {
+    "title": "Basic Algebraic Geometry 1",
+    "author": "Igor R. Shafarevich",
+    "description": "Varieties in projective space with geometric intuition.",
+    "yearOfPublication": 1974
+  },
+  {
+    "title": "Representation Theory: A First Course",
+    "author": "William Fulton, Joe Harris",
+    "description": "Concrete, example-rich introduction to finite groups and Lie algebras.",
+    "yearOfPublication": 1991
+  },
+  {
+    "title": "Linear Representations of Finite Groups",
+    "author": "Jean-Pierre Serre",
+    "description": "Compact, crystalline classic on character theory.",
+    "yearOfPublication": 1977
+  },
+  {
+    "title": "Introduction to Lie Algebras and Representation Theory",
+    "author": "James E. Humphreys",
+    "description": "Standard graduate text on semisimple Lie algebras and root systems.",
+    "yearOfPublication": 1972
+  },
+  {
+    "title": "Categories for the Working Mathematician",
+    "author": "Saunders Mac Lane",
+    "description": "Foundational reference on category theory by its co-founder.",
+    "yearOfPublication": 1971
+  },
+  {
+    "title": "Category Theory in Context",
+    "author": "Emily Riehl",
+    "description": "Modern, lucid introduction to universal properties, limits, and Kan extensions.",
+    "yearOfPublication": 2016
+  },
+  {
+    "title": "Basic Category Theory",
+    "author": "Tom Leinster",
+    "description": "Short, exceptionally clear introduction to categories and adjunctions.",
+    "yearOfPublication": 2014
+  },
+  {
+    "title": "Conceptual Mathematics",
+    "author": "F. William Lawvere, Stephen H. Schanuel",
+    "description": "A first introduction to categories for beginners.",
+    "yearOfPublication": 1997
+  },
+  {
+    "title": "An Introduction to Homological Algebra",
+    "author": "Charles A. Weibel",
+    "description": "Derived functors, spectral sequences, and Ext/Tor.",
+    "yearOfPublication": 1994
+  },
+  {
+    "title": "An Introduction to the Theory of Numbers",
+    "author": "G. H. Hardy, E. M. Wright",
+    "description": "Timeless classic covering primes, congruences, continued fractions, and partitions.",
+    "yearOfPublication": 1938
+  },
+  {
+    "title": "Elementary Number Theory",
+    "author": "David M. Burton",
+    "description": "Accessible undergraduate text rich with historical context.",
+    "yearOfPublication": 1976
+  },
+  {
+    "title": "A Classical Introduction to Modern Number Theory",
+    "author": "Kenneth Ireland, Michael Rosen",
+    "description": "Bridge from elementary number theory to reciprocity laws and zeta functions.",
+    "yearOfPublication": 1982
+  },
+  {
+    "title": "Introduction to Analytic Number Theory",
+    "author": "Tom M. Apostol",
+    "description": "Arithmetic functions, Dirichlet series, and the prime number theorem.",
+    "yearOfPublication": 1976
+  },
+  {
+    "title": "Multiplicative Number Theory",
+    "author": "Harold Davenport",
+    "description": "Classic exposition of primes in arithmetic progressions and L-functions.",
+    "yearOfPublication": 1967
+  },
+  {
+    "title": "Number Fields",
+    "author": "Daniel A. Marcus",
+    "description": "Exercise-rich introduction to algebraic number theory.",
+    "yearOfPublication": 1977
+  },
+  {
+    "title": "Algebraic Number Theory",
+    "author": "Jurgen Neukirch",
+    "description": "Comprehensive modern treatise on global fields and class field theory.",
+    "yearOfPublication": 1999
+  },
+  {
+    "title": "A Course in Arithmetic",
+    "author": "Jean-Pierre Serre",
+    "description": "Compact gem on p-adic numbers, quadratic forms, and modular forms.",
+    "yearOfPublication": 1973
+  },
+  {
+    "title": "Rational Points on Elliptic Curves",
+    "author": "Joseph H. Silverman, John T. Tate",
+    "description": "Inviting undergraduate introduction to elliptic curves and Mordell's theorem.",
+    "yearOfPublication": 1992
+  },
+  {
+    "title": "The Arithmetic of Elliptic Curves",
+    "author": "Joseph H. Silverman",
+    "description": "Standard graduate reference on elliptic curves over number fields.",
+    "yearOfPublication": 1986
+  },
+  {
+    "title": "Primes of the Form x^2 + ny^2",
+    "author": "David A. Cox",
+    "description": "Fermat, class field theory, and complex multiplication woven into one story.",
+    "yearOfPublication": 1989
+  },
+  {
+    "title": "Prime Numbers: A Computational Perspective",
+    "author": "Richard Crandall, Carl Pomerance",
+    "description": "Primality testing, integer factorization, and algorithmic number theory.",
+    "yearOfPublication": 2001
+  },
+  {
+    "title": "A Computational Introduction to Number Theory and Algebra",
+    "author": "Victor Shoup",
+    "description": "Algebra and number theory tailored for cryptography and algorithms.",
+    "yearOfPublication": 2005
+  },
+  {
+    "title": "Topology",
+    "author": "James R. Munkres",
+    "description": "Gold-standard textbook on point-set and introductory algebraic topology.",
+    "yearOfPublication": 1975
+  },
+  {
+    "title": "Algebraic Topology",
+    "author": "Allen Hatcher",
+    "description": "Geometric, richly illustrated graduate standard on fundamental groups and homology.",
+    "yearOfPublication": 2002
+  },
+  {
+    "title": "Introduction to Topological Manifolds",
+    "author": "John M. Lee",
+    "description": "Careful preparation in topology, surfaces, and covering spaces.",
+    "yearOfPublication": 2000
+  },
+  {
+    "title": "Introduction to Smooth Manifolds",
+    "author": "John M. Lee",
+    "description": "Definitive modern text on smooth manifolds, tangent bundles, and de Rham cohomology.",
+    "yearOfPublication": 2003
+  },
+  {
+    "title": "Introduction to Riemannian Manifolds",
+    "author": "John M. Lee",
+    "description": "Clear, thorough introduction to Riemannian metrics, connections, and curvature.",
+    "yearOfPublication": 2018
+  },
+  {
+    "title": "Differential Topology",
+    "author": "Victor Guillemin, Alan Pollack",
+    "description": "Intuitive introduction to transversality, intersection theory, and forms.",
+    "yearOfPublication": 1974
+  },
+  {
+    "title": "Topology from the Differentiable Viewpoint",
+    "author": "John W. Milnor",
+    "description": "Slim masterpiece on Sard's theorem, degree, and cobordism.",
+    "yearOfPublication": 1965
+  },
+  {
+    "title": "Morse Theory",
+    "author": "John W. Milnor",
+    "description": "Classic introduction to studying manifold topology via critical points.",
+    "yearOfPublication": 1963
+  },
+  {
+    "title": "Differential Forms in Algebraic Topology",
+    "author": "Raoul Bott, Loring W. Tu",
+    "description": "Playful, lucid graduate text on de Rham cohomology and spectral sequences.",
+    "yearOfPublication": 1982
+  },
+  {
+    "title": "A Concise Course in Algebraic Topology",
+    "author": "J. P. May",
+    "description": "Streamlined, categorical presentation of homotopy and homology.",
+    "yearOfPublication": 1999
+  },
+  {
+    "title": "Differential Geometry of Curves and Surfaces",
+    "author": "Manfredo P. do Carmo",
+    "description": "Classic geometric introduction to curvature and the Gauss-Bonnet theorem.",
+    "yearOfPublication": 1976
+  },
+  {
+    "title": "Riemannian Geometry",
+    "author": "Manfredo P. do Carmo",
+    "description": "Accessible graduate introduction to geodesics and comparison theorems.",
+    "yearOfPublication": 1992
+  },
+  {
+    "title": "Geometry and the Imagination",
+    "author": "David Hilbert, S. Cohn-Vossen",
+    "description": "Visual tour of curves, surfaces, polyhedra, and topology.",
+    "yearOfPublication": 1932
+  },
+  {
+    "title": "Introduction to Geometry",
+    "author": "H. S. M. Coxeter",
+    "description": "Sweeping celebration of Euclidean, projective, and hyperbolic geometry.",
+    "yearOfPublication": 1961
+  },
+  {
+    "title": "Euclid's Elements",
+    "author": "Euclid",
+    "description": "The foundational axiomatic treatise of geometry and number theory.",
+    "yearOfPublication": 1908
+  },
+  {
+    "title": "Euclidean and Non-Euclidean Geometries",
+    "author": "Marvin Jay Greenberg",
+    "description": "Development, history, and models of hyperbolic and elliptic geometry.",
+    "yearOfPublication": 1974
+  },
+  {
+    "title": "Three-Dimensional Geometry and Topology",
+    "author": "William P. Thurston",
+    "description": "Visionary geometric perspective on 3-manifolds.",
+    "yearOfPublication": 1997
+  },
+  {
+    "title": "The Knot Book",
+    "author": "Colin C. Adams",
+    "description": "Elementary, engaging introduction to the mathematical theory of knots.",
+    "yearOfPublication": 1994
+  },
+  {
+    "title": "Fractals Everywhere",
+    "author": "Michael F. Barnsley",
+    "description": "Iterated function systems and fractal geometry.",
+    "yearOfPublication": 1988
+  },
+  {
+    "title": "The Fractal Geometry of Nature",
+    "author": "Benoit B. Mandelbrot",
+    "description": "Seminal work introducing fractal geometry across math and nature.",
+    "yearOfPublication": 1982
+  },
+  {
+    "title": "Ordinary Differential Equations",
+    "author": "Vladimir I. Arnold",
+    "description": "Deeply geometric approach to ODEs, phase spaces, and flows.",
+    "yearOfPublication": 1973
+  },
+  {
+    "title": "Mathematical Methods of Classical Mechanics",
+    "author": "Vladimir I. Arnold",
+    "description": "Symplectic geometry and Hamiltonian mechanics by a master.",
+    "yearOfPublication": 1978
+  },
+  {
+    "title": "Nonlinear Dynamics and Chaos",
+    "author": "Steven H. Strogatz",
+    "description": "Superbly clear introduction to bifurcations, attractors, and chaos.",
+    "yearOfPublication": 1994
+  },
+  {
+    "title": "Differential Equations, Dynamical Systems, and an Introduction to Chaos",
+    "author": "Morris W. Hirsch, Stephen Smale, Robert L. Devaney",
+    "description": "Qualitative theory of linear and nonlinear dynamical systems.",
+    "yearOfPublication": 1974
+  },
+  {
+    "title": "Partial Differential Equations",
+    "author": "Lawrence C. Evans",
+    "description": "Standard graduate textbook on elliptic, parabolic, and hyperbolic PDEs.",
+    "yearOfPublication": 1998
+  },
+  {
+    "title": "Partial Differential Equations: An Introduction",
+    "author": "Walter A. Strauss",
+    "description": "Clear undergraduate introduction to wave, heat, and Laplace equations.",
+    "yearOfPublication": 1992
+  },
+  {
+    "title": "Calculus of Variations",
+    "author": "I. M. Gelfand, S. V. Fomin",
+    "description": "Concise classic on Euler-Lagrange equations and variational principles.",
+    "yearOfPublication": 1963
+  },
+  {
+    "title": "An Introduction to Probability Theory and Its Applications, Vol. 1",
+    "author": "William Feller",
+    "description": "Legendary classic on discrete probability, random walks, and branching processes.",
+    "yearOfPublication": 1950
+  },
+  {
+    "title": "An Introduction to Probability Theory and Its Applications, Vol. 2",
+    "author": "William Feller",
+    "description": "Continuous distributions, limit theorems, and renewal theory.",
+    "yearOfPublication": 1966
+  },
+  {
+    "title": "Introduction to Probability",
+    "author": "Joseph K. Blitzstein, Jessica Hwang",
+    "description": "Intuitive, story-proof-driven introduction to probability from Harvard's Stat 110.",
+    "yearOfPublication": 2014
+  },
+  {
+    "title": "A First Course in Probability",
+    "author": "Sheldon Ross",
+    "description": "Classic undergraduate textbook rich in probability problems.",
+    "yearOfPublication": 1976
+  },
+  {
+    "title": "Introduction to Probability Models",
+    "author": "Sheldon M. Ross",
+    "description": "Applied guide to Markov chains, Poisson processes, and queueing.",
+    "yearOfPublication": 1972
+  },
+  {
+    "title": "Probability: Theory and Examples",
+    "author": "Rick Durrett",
+    "description": "Standard measure-theoretic graduate textbook on probability and martingales.",
+    "yearOfPublication": 1991
+  },
+  {
+    "title": "Probability and Measure",
+    "author": "Patrick Billingsley",
+    "description": "Deep, unified treatise on measure theory and probability.",
+    "yearOfPublication": 1979
+  },
+  {
+    "title": "Probability with Martingales",
+    "author": "David Williams",
+    "description": "Lively, crisp graduate introduction to martingales and limit theorems.",
+    "yearOfPublication": 1991
+  },
+  {
+    "title": "Stochastic Differential Equations",
+    "author": "Bernt Oksendal",
+    "description": "Accessible introduction to Ito calculus and financial/physical applications.",
+    "yearOfPublication": 1985
+  },
+  {
+    "title": "Brownian Motion and Stochastic Calculus",
+    "author": "Ioannis Karatzas, Steven E. Shreve",
+    "description": "Rigorous reference on continuous-time stochastic processes.",
+    "yearOfPublication": 1988
+  },
+  {
+    "title": "Markov Chains and Mixing Times",
+    "author": "David A. Levin, Yuval Peres, Elizabeth L. Wilmer",
+    "description": "Modern analysis of random walks, coupling, and spectral gaps.",
+    "yearOfPublication": 2009
+  },
+  {
+    "title": "High-Dimensional Probability",
+    "author": "Roman Vershynin",
+    "description": "Concentration inequalities, random matrices, and applications to data science.",
+    "yearOfPublication": 2018
+  },
+  {
+    "title": "Concentration Inequalities",
+    "author": "Stephane Boucheron, Gabor Lugosi, Pascal Massart",
+    "description": "Nonasymptotic theory of independence and empirical processes.",
+    "yearOfPublication": 2013
+  },
+  {
+    "title": "Probability Theory: The Logic of Science",
+    "author": "E. T. Jaynes",
+    "description": "Monumental treatise on Bayesian probability as extended logic.",
+    "yearOfPublication": 2003
+  },
+  {
+    "title": "All of Statistics",
+    "author": "Larry Wasserman",
+    "description": "Concise course in statistical inference for computer scientists.",
+    "yearOfPublication": 2004
+  },
+  {
+    "title": "All of Nonparametric Statistics",
+    "author": "Larry Wasserman",
+    "description": "Density estimation, smoothing, wavelets, and bootstrap methods.",
+    "yearOfPublication": 2006
+  },
+  {
+    "title": "Statistical Inference",
+    "author": "George Casella, Roger L. Berger",
+    "description": "Classic graduate textbook on estimation, hypothesis testing, and decision theory.",
+    "yearOfPublication": 1990
+  },
+  {
+    "title": "Mathematical Statistics and Data Analysis",
+    "author": "John A. Rice",
+    "description": "Balanced undergraduate text on probability and statistical inference.",
+    "yearOfPublication": 1988
+  },
+  {
+    "title": "Computer Age Statistical Inference",
+    "author": "Bradley Efron, Trevor Hastie",
+    "description": "Evolution of statistics from Fisher and Bayes to bootstrap and deep learning.",
+    "yearOfPublication": 2016
+  },
+  {
+    "title": "The Theory of Probability",
+    "author": "Bruno de Finetti",
+    "description": "Foundational work on subjective probability and exchangeability.",
+    "yearOfPublication": 1974
+  },
+  {
+    "title": "Enumerative Combinatorics, Vol. 1",
+    "author": "Richard P. Stanley",
+    "description": "Definitive reference on counting, posets, and generating functions.",
+    "yearOfPublication": 1986
+  },
+  {
+    "title": "Enumerative Combinatorics, Vol. 2",
+    "author": "Richard P. Stanley",
+    "description": "Trees, symmetric functions, and Catalan numbers.",
+    "yearOfPublication": 1999
+  },
+  {
+    "title": "generatingfunctionology",
+    "author": "Herbert S. Wilf",
+    "description": "Delightful, lucid guide to ordinary and exponential generating functions.",
+    "yearOfPublication": 1990
+  },
+  {
+    "title": "Analytic Combinatorics",
+    "author": "Philippe Flajolet, Robert Sedgewick",
+    "description": "Symbolic methods and complex-analytic asymptotics for combinatorial structures.",
+    "yearOfPublication": 2009
+  },
+  {
+    "title": "The Probabilistic Method",
+    "author": "Noga Alon, Joel H. Spencer",
+    "description": "Landmark text on proving combinatorial existence via probability.",
+    "yearOfPublication": 1992
+  },
+  {
+    "title": "Graph Theory",
+    "author": "Reinhard Diestel",
+    "description": "Modern, crisp graduate textbook on graph theory.",
+    "yearOfPublication": 1997
+  },
+  {
+    "title": "Introduction to Graph Theory",
+    "author": "Douglas B. West",
+    "description": "Comprehensive, problem-filled introduction to graph theory.",
+    "yearOfPublication": 1996
+  },
+  {
+    "title": "Graph Theory with Applications",
+    "author": "J. A. Bondy, U. S. R. Murty",
+    "description": "Classic introduction to trees, matchings, colorings, and planarity.",
+    "yearOfPublication": 1976
+  },
+  {
+    "title": "Modern Graph Theory",
+    "author": "Bela Bollobas",
+    "description": "Graduate perspective on extremal, random, and algebraic graph theory.",
+    "yearOfPublication": 1998
+  },
+  {
+    "title": "Random Graphs",
+    "author": "Bela Bollobas",
+    "description": "Authoritative treatise on Erdos-Renyi random graph models.",
+    "yearOfPublication": 1985
+  },
+  {
+    "title": "Algebraic Graph Theory",
+    "author": "Chris Godsil, Gordon Royle",
+    "description": "Graphs studied via linear algebra, eigenvalues, and symmetry.",
+    "yearOfPublication": 2001
+  },
+  {
+    "title": "A Walk Through Combinatorics",
+    "author": "Miklos Bona",
+    "description": "Engaging undergraduate introduction to enumeration and graph theory.",
+    "yearOfPublication": 2002
+  },
+  {
+    "title": "Combinatorics: Topics, Techniques, Algorithms",
+    "author": "Peter J. Cameron",
+    "description": "Broad, thoughtful tour of combinatorics and finite structures.",
+    "yearOfPublication": 1994
+  },
+  {
+    "title": "Extremal Combinatorics",
+    "author": "Stasys Jukna",
+    "description": "Extremal set theory and its applications in computer science.",
+    "yearOfPublication": 2001
+  },
+  {
+    "title": "Linear Algebra Methods in Combinatorics",
+    "author": "Laszlo Babai, Peter Frankl",
+    "description": "Power of rank and polynomial arguments in discrete mathematics.",
+    "yearOfPublication": 1992
+  },
+  {
+    "title": "Thirty-three Miniatures",
+    "author": "Jiri Matousek",
+    "description": "Elegant mathematical and algorithmic applications of linear algebra.",
+    "yearOfPublication": 2010
+  },
+  {
+    "title": "Lectures on Discrete Geometry",
+    "author": "Jiri Matousek",
+    "description": "Convex polytopes, arrangements, and Helly-type theorems.",
+    "yearOfPublication": 2002
+  },
+  {
+    "title": "Lectures on Polytopes",
+    "author": "Gunter M. Ziegler",
+    "description": "Modern geometric introduction to convex polytopes.",
+    "yearOfPublication": 1995
+  },
+  {
+    "title": "A Mathematical Introduction to Logic",
+    "author": "Herbert B. Enderton",
+    "description": "Clear, classic textbook on propositional, first-order logic, and incompleteness.",
+    "yearOfPublication": 1972
+  },
+  {
+    "title": "Computability and Logic",
+    "author": "George S. Boolos, John P. Burgess, Richard C. Jeffrey",
+    "description": "Accessible journey through Turing machines, Godel's theorems, and nonstandard models.",
+    "yearOfPublication": 1974
+  },
+  {
+    "title": "Godel's Proof",
+    "author": "Ernest Nagel, James R. Newman",
+    "description": "Famous concise explanation of Godel's incompleteness theorems.",
+    "yearOfPublication": 1958
+  },
+  {
+    "title": "An Introduction to Godel's Theorems",
+    "author": "Peter Smith",
+    "description": "Thorough, readable guide to incompleteness and arithmetic.",
+    "yearOfPublication": 2007
+  },
+  {
+    "title": "Set Theory: An Introduction to Independence Proofs",
+    "author": "Kenneth Kunen",
+    "description": "Classic graduate text on ZFC, constructibility, and forcing.",
+    "yearOfPublication": 1980
+  },
+  {
+    "title": "Naive Set Theory",
+    "author": "Paul R. Halmos",
+    "description": "Brief, elegant introduction to sets, ordinals, and Zorn's lemma.",
+    "yearOfPublication": 1960
+  },
+  {
+    "title": "Elements of Set Theory",
+    "author": "Herbert B. Enderton",
+    "description": "Clear undergraduate development of axiomatic set theory.",
+    "yearOfPublication": 1977
+  },
+  {
+    "title": "Set Theory",
+    "author": "Thomas Jech",
+    "description": "Encyclopedic modern reference on forcing, large cardinals, and descriptive set theory.",
+    "yearOfPublication": 1978
+  },
+  {
+    "title": "Model Theory: An Introduction",
+    "author": "David Marker",
+    "description": "Compactness, quantifier elimination, and stability theory.",
+    "yearOfPublication": 2002
+  },
+  {
+    "title": "A Shorter Model Theory",
+    "author": "Wilfrid Hodges",
+    "description": "Engaging, deep introduction to first-order structures.",
+    "yearOfPublication": 1997
+  },
+  {
+    "title": "Proofs and Types",
+    "author": "Jean-Yves Girard, Yves Lafont, Paul Taylor",
+    "description": "Curry-Howard correspondence, System F, and linear logic.",
+    "yearOfPublication": 1989
+  },
+  {
+    "title": "Lectures on the Curry-Howard Isomorphism",
+    "author": "Morten Heine Sorensen, Pawel Urzyczyn",
+    "description": "Comprehensive study of logic, lambda calculus, and type theory.",
+    "yearOfPublication": 2006
+  },
+  {
+    "title": "Modal Logic",
+    "author": "Patrick Blackburn, Maarten de Rijke, Yde Venema",
+    "description": "Standard modern reference on Kripke semantics and modal systems.",
+    "yearOfPublication": 2001
+  },
+  {
+    "title": "Logic in Computer Science",
+    "author": "Michael Huth, Mark Ryan",
+    "description": "Modelling and reasoning about systems with propositional, predicate, and temporal logic.",
+    "yearOfPublication": 2000
+  },
+  {
+    "title": "Theory of Games and Economic Behavior",
+    "author": "John von Neumann, Oskar Morgenstern",
+    "description": "Foundational book launching modern game theory.",
+    "yearOfPublication": 1944
+  },
+  {
+    "title": "Game Theory: An Introduction",
+    "author": "Steven Tadelis",
+    "description": "Clear modern introduction to strategic and extensive-form games.",
+    "yearOfPublication": 2013
+  },
+  {
+    "title": "A Course in Game Theory",
+    "author": "Martin J. Osborne, Ariel Rubinstein",
+    "description": "Rigorous, concise graduate presentation of game theory.",
+    "yearOfPublication": 1994
+  },
+  {
+    "title": "Winning Ways for Your Mathematical Plays, Vol. 1",
+    "author": "Elwyn R. Berlekamp, John H. Conway, Richard K. Guy",
+    "description": "Combinatorial game theory and surreal numbers.",
+    "yearOfPublication": 1982
+  },
+  {
+    "title": "On Numbers and Games",
+    "author": "John Horton Conway",
+    "description": "Conway's invention of surreal numbers and combinatorial games.",
+    "yearOfPublication": 1976
+  },
+  {
+    "title": "The Art and Craft of Problem Solving",
+    "author": "Paul Zeitz",
+    "description": "Strategies and tactics for Olympiad-level mathematical problem solving.",
+    "yearOfPublication": 1999
+  },
+  {
+    "title": "Problem-Solving Strategies",
+    "author": "Arthur Engel",
+    "description": "Classic compendium of invariants, extremals, and Olympiad techniques.",
+    "yearOfPublication": 1998
+  },
+  {
+    "title": "Putnam and Beyond",
+    "author": "Razvan Gelca, Titu Andreescu",
+    "description": "Systematic preparation for collegiate mathematics competitions.",
+    "yearOfPublication": 2007
+  },
+  {
+    "title": "Solving Mathematical Problems",
+    "author": "Terence Tao",
+    "description": "Personal perspective on problem solving written by a future Fields Medalist.",
+    "yearOfPublication": 2006
+  },
+  {
+    "title": "Counterexamples in Analysis",
+    "author": "Bernard R. Gelbaum, John M. H. Olmsted",
+    "description": "Illuminating pathological functions that sharpen analytical intuition.",
+    "yearOfPublication": 1964
+  },
+  {
+    "title": "Counterexamples in Topology",
+    "author": "Lynn Arthur Steen, J. Arthur Seebach Jr.",
+    "description": "Reference catalog of 143 topological spaces testing conjectures.",
+    "yearOfPublication": 1970
+  },
+  {
+    "title": "The Cauchy-Schwarz Master Class",
+    "author": "J. Michael Steele",
+    "description": "Art of mathematical inequalities from Cauchy-Schwarz to Holder.",
+    "yearOfPublication": 2004
+  },
+  {
+    "title": "Street-Fighting Mathematics",
+    "author": "Sanjoy Mahajan",
+    "description": "The art of educated guessing, dimensional analysis, and opportunistic problem solving.",
+    "yearOfPublication": 2010
+  },
+  {
+    "title": "The Art of Insight in Science and Engineering",
+    "author": "Sanjoy Mahajan",
+    "description": "Mastering complexity with approximation and mental models.",
+    "yearOfPublication": 2014
+  },
+  {
+    "title": "Div, Grad, Curl, and All That",
+    "author": "H. M. Schey",
+    "description": "Informal, crystal-clear text on vector calculus.",
+    "yearOfPublication": 1973
+  },
+  {
+    "title": "Infinite Powers",
+    "author": "Steven Strogatz",
+    "description": "How calculus reveals the secrets of the universe.",
+    "yearOfPublication": 2019
+  },
+  {
+    "title": "The Joy of x",
+    "author": "Steven Strogatz",
+    "description": "Guided tour of math from one to infinity.",
+    "yearOfPublication": 2012
+  },
+  {
+    "title": "Sync",
+    "author": "Steven Strogatz",
+    "description": "The emerging science of spontaneous order in coupled oscillators.",
+    "yearOfPublication": 2003
+  },
+  {
+    "title": "Fermat's Enigma",
+    "author": "Simon Singh",
+    "description": "Thrilling story of Andrew Wiles's proof of Fermat's Last Theorem.",
+    "yearOfPublication": 1997
+  },
+  {
+    "title": "The Code Book",
+    "author": "Simon Singh",
+    "description": "Evolution of secrecy from ancient ciphers to quantum cryptography.",
+    "yearOfPublication": 1999
+  },
+  {
+    "title": "Prime Obsession",
+    "author": "John Derbyshire",
+    "description": "Bernhard Riemann and the greatest unsolved problem in mathematics.",
+    "yearOfPublication": 2003
+  },
+  {
+    "title": "The Music of the Primes",
+    "author": "Marcus du Sautoy",
+    "description": "Searching to solve the mystery of the Riemann Hypothesis.",
+    "yearOfPublication": 2003
+  },
+  {
+    "title": "The Man Who Loved Only Numbers",
+    "author": "Paul Hoffman",
+    "description": "Biography of prolific mathematician Paul Erdos.",
+    "yearOfPublication": 1998
+  },
+  {
+    "title": "The Man Who Knew Infinity",
+    "author": "Robert Kanigel",
+    "description": "Life of mathematical genius Srinivasa Ramanujan.",
+    "yearOfPublication": 1991
+  },
+  {
+    "title": "Journey Through Genius",
+    "author": "William Dunham",
+    "description": "The great theorems of mathematics placed in historical context.",
+    "yearOfPublication": 1990
+  },
+  {
+    "title": "Euler: The Master of Us All",
+    "author": "William Dunham",
+    "description": "Tour of Leonhard Euler's astonishing mathematical discoveries.",
+    "yearOfPublication": 1999
+  },
+  {
+    "title": "Men of Mathematics",
+    "author": "E. T. Bell",
+    "description": "Classic biographical sketches of great mathematicians.",
+    "yearOfPublication": 1937
+  },
+  {
+    "title": "Mathematics and Its History",
+    "author": "John Stillwell",
+    "description": "Unified narrative connecting geometry, algebra, calculus, and topology.",
+    "yearOfPublication": 1989
+  },
+  {
+    "title": "Elements of Mathematics: From Euclid to Godel",
+    "author": "John Stillwell",
+    "description": "Tracing elementary mathematics to its deep modern foundations.",
+    "yearOfPublication": 2016
+  },
+  {
+    "title": "Naive Lie Theory",
+    "author": "John Stillwell",
+    "description": "Accessible undergraduate introduction to matrix Lie groups.",
+    "yearOfPublication": 2008
+  },
+  {
+    "title": "Roads to Infinity",
+    "author": "John Stillwell",
+    "description": "The mathematics of truth, proof, and Cantor's infinities.",
+    "yearOfPublication": 2010
+  },
+  {
+    "title": "Flatland: A Romance of Many Dimensions",
+    "author": "Edwin A. Abbott",
+    "description": "Classic geometric satire exploring dimensions and perception.",
+    "yearOfPublication": 1884
+  },
+  {
+    "title": "The Colossal Book of Mathematics",
+    "author": "Martin Gardner",
+    "description": "Classic puzzles, paradoxes, and recreational math essays.",
+    "yearOfPublication": 2001
+  },
+  {
+    "title": "What Is the Name of This Book?",
+    "author": "Raymond M. Smullyan",
+    "description": "Knights, knaves, and logic puzzles leading up to Godel's theorem.",
+    "yearOfPublication": 1978
+  },
+  {
+    "title": "To Mock a Mockingbird",
+    "author": "Raymond M. Smullyan",
+    "description": "Combinatory logic disguised as whimsical bird puzzles.",
+    "yearOfPublication": 1985
+  },
+  {
+    "title": "Forever Undecided",
+    "author": "Raymond M. Smullyan",
+    "description": "Puzzle guide to Godel's incompleteness and modal provability logic.",
+    "yearOfPublication": 1987
+  },
+  {
+    "title": "How Not to Be Wrong",
+    "author": "Jordan Ellenberg",
+    "description": "The power of mathematical thinking in everyday life.",
+    "yearOfPublication": 2014
+  },
+  {
+    "title": "Shape: The Hidden Geometry of Information, Biology, Strategy, Democracy, and Everything Else",
+    "author": "Jordan Ellenberg",
+    "description": "Exploring geometry's role across modern science and society.",
+    "yearOfPublication": 2021
+  },
+  {
+    "title": "Love and Math",
+    "author": "Edward Frenkel",
+    "description": "The heart of hidden reality and the Langlands program.",
+    "yearOfPublication": 2013
+  },
+  {
+    "title": "The Road to Reality",
+    "author": "Roger Penrose",
+    "description": "Complete guide to the mathematical laws of the universe.",
+    "yearOfPublication": 2004
+  },
+  {
+    "title": "The Emperor's New Mind",
+    "author": "Roger Penrose",
+    "description": "Concerning computers, minds, Turing machines, and physics.",
+    "yearOfPublication": 1989
+  },
+  {
+    "title": "Chaos: Making a New Science",
+    "author": "James Gleick",
+    "description": "Discovery of chaos theory, fractals, and strange attractors.",
+    "yearOfPublication": 1987
+  },
+  {
+    "title": "Zero: The Biography of a Dangerous Idea",
+    "author": "Charles Seife",
+    "description": "History and mathematical power of zero and infinity.",
+    "yearOfPublication": 2000
+  },
+  {
+    "title": "e: The Story of a Number",
+    "author": "Eli Maor",
+    "description": "History and beauty of Euler's constant and logarithms.",
+    "yearOfPublication": 1994
+  },
+  {
+    "title": "An Imaginary Tale: The Story of sqrt(-1)",
+    "author": "Paul J. Nahin",
+    "description": "History and applications of complex numbers.",
+    "yearOfPublication": 1998
+  },
+  {
+    "title": "Dr. Euler's Fabulous Formula",
+    "author": "Paul J. Nahin",
+    "description": "Cures many mathematical ills via e^(i*pi) + 1 = 0 and Fourier analysis.",
+    "yearOfPublication": 2006
+  },
+  {
+    "title": "The Gamma Function",
+    "author": "Emil Artin",
+    "description": "Slim classic characterizing the Gamma function via log-convexity.",
+    "yearOfPublication": 1964
+  },
+  {
+    "title": "Gamma: Exploring Euler's Constant",
+    "author": "Julian Havil",
+    "description": "Deep tour of the harmonic series, zeta function, and gamma.",
+    "yearOfPublication": 2003
+  },
+  {
+    "title": "A History of Pi",
+    "author": "Petr Beckmann",
+    "description": "Historical chronicle of computing and understanding pi.",
+    "yearOfPublication": 1971
+  },
+  {
+    "title": "The Art of Mathematics",
+    "author": "Jerry P. King",
+    "description": "Aesthetic and philosophical appreciation of mathematical beauty.",
+    "yearOfPublication": 1992
+  },
+  {
+    "title": "Mathematics for the Nonmathematician",
+    "author": "Morris Kline",
+    "description": "Cultural and intellectual history of mathematical ideas.",
+    "yearOfPublication": 1967
+  },
+  {
+    "title": "Mathematical Thought from Ancient to Modern Times, Vol. 1",
+    "author": "Morris Kline",
+    "description": "Comprehensive history from Mesopotamia to the 17th century.",
+    "yearOfPublication": 1972
+  },
+  {
+    "title": "The Drunkard's Walk",
+    "author": "Leonard Mlodinow",
+    "description": "How randomness rules our lives through probability.",
+    "yearOfPublication": 2008
+  },
+  {
+    "title": "The Signal and the Noise",
+    "author": "Nate Silver",
+    "description": "Why so many predictions fail and how Bayesian thinking helps.",
+    "yearOfPublication": 2012
+  },
+  {
+    "title": "Fooled by Randomness",
+    "author": "Nassim Nicholas Taleb",
+    "description": "The hidden role of chance in life and markets.",
+    "yearOfPublication": 2001
+  },
+  {
+    "title": "Against the Gods",
+    "author": "Peter L. Bernstein",
+    "description": "Remarkable story of risk, probability, and statistics.",
+    "yearOfPublication": 1996
+  },
+  {
+    "title": "The Lady Tasting Tea",
+    "author": "David Salsburg",
+    "description": "How statistics revolutionized science in the twentieth century.",
+    "yearOfPublication": 2001
+  },
+  {
+    "title": "Bernoulli's Fallacy",
+    "author": "Aubrey Clayton",
+    "description": "Statistical illogic and the crisis of modern science.",
+    "yearOfPublication": 2021
+  },
+  {
+    "title": "Humble Pi",
+    "author": "Matt Parker",
+    "description": "When math goes wrong in the real world of engineering.",
+    "yearOfPublication": 2019
+  },
+  {
+    "title": "Things to Make and Do in the Fourth Dimension",
+    "author": "Matt Parker",
+    "description": "Playful tour of higher dimensions, knots, and algorithms.",
+    "yearOfPublication": 2014
+  },
+  {
+    "title": "Math with Bad Drawings",
+    "author": "Ben Orlin",
+    "description": "Illuminating the ideas that shape our reality with humor.",
+    "yearOfPublication": 2018
+  },
+  {
+    "title": "Change Is the Only Constant",
+    "author": "Ben Orlin",
+    "description": "The wisdom of calculus in a madcap world.",
+    "yearOfPublication": 2019
+  },
+  {
+    "title": "Mathematics for Human Flourishing",
+    "author": "Francis Su",
+    "description": "Reflections on play, beauty, truth, and justice in mathematics.",
+    "yearOfPublication": 2020
+  },
+  {
+    "title": "Birth of a Theorem",
+    "author": "Cedric Villani",
+    "description": "Inside the creation of a Fields Medal-winning proof on Landau damping.",
+    "yearOfPublication": 2015
+  },
+  {
+    "title": "Fearless Symmetry",
+    "author": "Avner Ash, Robert Gross",
+    "description": "Exposing the hidden patterns of numbers and Galois representations.",
+    "yearOfPublication": 2006
+  },
+  {
+    "title": "Elliptic Tales",
+    "author": "Avner Ash, Robert Gross",
+    "description": "Curves, counting, and the Birch and Swinnerton-Dyer conjecture.",
+    "yearOfPublication": 2012
+  },
+  {
+    "title": "Symmetry",
+    "author": "Hermann Weyl",
+    "description": "Classic lectures on symmetry across geometry, art, and nature.",
+    "yearOfPublication": 1952
+  },
+  {
+    "title": "The Classical Groups",
+    "author": "Hermann Weyl",
+    "description": "Invariants and representations of classical Lie groups.",
+    "yearOfPublication": 1939
+  },
+  {
+    "title": "Geometry of Numbers",
+    "author": "C. G. Lekkerkerker, P. M. Gruber",
+    "description": "Lattices, Minkowski's theorem, and sphere packings.",
+    "yearOfPublication": 1969
+  },
+  {
+    "title": "Sphere Packings, Lattices and Groups",
+    "author": "J. H. Conway, N. J. A. Sloane",
+    "description": "Monumental reference on lattices, coding theory, and Leech lattice.",
+    "yearOfPublication": 1988
+  },
+  {
+    "title": "The Theory of Error-Correcting Codes",
+    "author": "F. J. MacWilliams, N. J. A. Sloane",
+    "description": "Classic encyclopedic text on algebraic coding theory.",
+    "yearOfPublication": 1977
+  },
+  {
+    "title": "Coding Theory: A First Course",
+    "author": "San Ling, Chaoping Xing",
+    "description": "Accessible introduction to linear, cyclic, and Reed-Solomon codes.",
+    "yearOfPublication": 2004
+  },
+  {
+    "title": "Algebraic Coding Theory",
+    "author": "Elwyn R. Berlekamp",
+    "description": "Foundational text on BCH and Reed-Solomon decoding algorithms.",
+    "yearOfPublication": 1968
+  },
+  {
+    "title": "An Introduction to Kolmogorov Complexity and Its Applications",
+    "author": "Ming Li, Paul Vitanyi",
+    "description": "Algorithmic information theory, randomness, and incompressibility proofs.",
+    "yearOfPublication": 1993
+  },
+  {
+    "title": "Algorithmic Randomness and Complexity",
+    "author": "Rodney G. Downey, Denis R. Hirschfeldt",
+    "description": "Martin-Lof randomness, computability, and effective dimension.",
+    "yearOfPublication": 2010
+  },
+  {
+    "title": "Computability Theory",
+    "author": "S. Barry Cooper",
+    "description": "Turing degrees, recursion theory, and undecidability.",
+    "yearOfPublication": 2004
+  },
+  {
+    "title": "Recursive Function Theory and Logical Decidability",
+    "author": "Hartley Rogers Jr.",
+    "description": "Classic treatise on recursive functions and effective computability.",
+    "yearOfPublication": 1967
+  },
+  {
+    "title": "The Theory of Computation",
+    "author": "Dexter C. Kozen",
+    "description": "Concise graduate lectures on complexity, automata, and logic.",
+    "yearOfPublication": 2006
+  },
+  {
+    "title": "Automata and Computability",
+    "author": "Dexter C. Kozen",
+    "description": "Clean, rigorous undergraduate lectures on formal languages.",
+    "yearOfPublication": 1997
+  },
+  {
+    "title": "Design and Analysis of Algorithms",
+    "author": "Dexter C. Kozen",
+    "description": "40 crisp graduate lectures on advanced algorithms.",
+    "yearOfPublication": 1992
+  },
+  {
+    "title": "The Design and Analysis of Computer Algorithms",
+    "author": "Alfred V. Aho, John E. Hopcroft, Jeffrey D. Ullman",
+    "description": "Pioneering classic that defined modern algorithm analysis.",
+    "yearOfPublication": 1974
+  },
+  {
+    "title": "Data Structures and Network Algorithms",
+    "author": "Robert Endre Tarjan",
+    "description": "Amortized analysis, splay trees, union-find, and network flows.",
+    "yearOfPublication": 1983
+  },
+  {
+    "title": "Parameterized Algorithms",
+    "author": "Marek Cygan, Fedor V. Fomin, Lukasz Kowalik, Daniel Lokshtanov, Daniel Marx, Marcin Pilipczuk, Michal Pilipczuk, Saket Saurabh",
+    "description": "Kernelization, treewidth, and fixed-parameter tractability.",
+    "yearOfPublication": 2015
+  },
+  {
+    "title": "Online Computation and Competitive Analysis",
+    "author": "Allan Borodin, Ran El-Yaniv",
+    "description": "Paging, k-server, and scheduling under uncertainty.",
+    "yearOfPublication": 1998
+  },
+  {
+    "title": "The Design of Approximation Algorithms",
+    "author": "David P. Williamson, David B. Shmoys",
+    "description": "LP rounding, primal-dual methods, and semidefinite programming.",
+    "yearOfPublication": 2011
+  }
+]

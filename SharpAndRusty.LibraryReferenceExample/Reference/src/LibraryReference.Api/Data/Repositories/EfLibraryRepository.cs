@@ -1,0 +1,782 @@
+using Esox.SharpAndRusty.EntityFrameworkCore.Extensions;
+using Esox.SharpAndRusty.Extensions;
+using Esox.SharpAndRusty.Types;
+using LibraryReference.Api.Data.Entities;
+using Microsoft.EntityFrameworkCore;
+
+namespace LibraryReference.Api.Data.Repositories;
+
+/// <summary>
+/// PostgreSQL + EF Core implementation of <see cref="ILibraryRepository"/> using
+/// <c>Esox.SharpAndRusty.EntityFrameworkCore</c> safe execution and <see cref="Option{T}"/> helpers.
+/// </summary>
+public sealed class EfLibraryRepository(LibraryDbContext dbContext) : ILibraryRepository
+{
+    public async Task<Result<IReadOnlyList<Book>, Error>> ListBooksAsync(Option<string> search, CancellationToken ct = default)
+    {
+        var result = await dbContext.ExecuteSafeAsync<LibraryDbContext, IReadOnlyList<Book>>(
+            async (ctx, token) =>
+            {
+                IQueryable<Book> query = ctx.Books
+                    .AsNoTracking()
+                    .Where(b => b.DeletedAt == null);
+
+                if (search is Option<string>.Some(var term) && !string.IsNullOrWhiteSpace(term))
+                {
+                    var pattern = $"%{term.Trim()}%";
+                    query = query.Where(b =>
+                        EF.Functions.ILike(b.Title, pattern) ||
+                        EF.Functions.ILike(b.Author, pattern) ||
+                        (b.Description != null && EF.Functions.ILike(b.Description, pattern)));
+                }
+
+                return await query.OrderBy(b => b.Id).ToListAsync(token);
+            },
+            ct);
+
+        return result.MapError(err => DbErrorMapper.ToDomainError(err, "Unable to list books"));
+    }
+
+    public async Task<Result<Option<Book>, Error>> FindBookByIdAsync(int id, CancellationToken ct = default)
+    {
+        var result = await dbContext.ExecuteSafeAsync(
+            (ctx, token) => ctx.Books
+                .AsNoTracking()
+                .Where(b => b.Id == id && b.DeletedAt == null)
+                .SingleOrNoneAsync(token),
+            ct);
+
+        return result.MapError(err => DbErrorMapper.ToDomainError(err, $"Unable to fetch book {id}"));
+    }
+
+    public async Task<Result<Book, Error>> CreateBookAsync(
+        string title,
+        string author,
+        string? description,
+        int? yearOfPublication,
+        CancellationToken ct = default)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var book = new Book
+        {
+            Title = title,
+            Author = author,
+            Description = string.IsNullOrWhiteSpace(description) ? null : description,
+            YearOfPublication = yearOfPublication is > 0 ? yearOfPublication : null,
+            Available = true,
+            CreatedAt = now,
+            UpdatedAt = now
+        };
+
+        dbContext.Books.Add(book);
+
+        var saveResult = await dbContext.SaveChangesSafeAsync(ct);
+        return saveResult
+            .Map(_ => book)
+            .MapError(err => DbErrorMapper.ToDomainError(err, "Unable to create book"));
+    }
+
+    public async Task<Result<Option<Book>, Error>> UpdateBookAsync(
+        int id,
+        string title,
+        string author,
+        string? description,
+        int? yearOfPublication,
+        CancellationToken ct = default)
+    {
+        var findResult = await dbContext.ExecuteSafeAsync(
+            (ctx, token) => ctx.Books
+                .Where(b => b.Id == id && b.DeletedAt == null)
+                .SingleOrNoneAsync(token),
+            ct);
+
+        if (findResult.TryGetError(out var findErr))
+        {
+            return Result<Option<Book>, Error>.Err(DbErrorMapper.ToDomainError(findErr, $"Unable to find book {id} for update"));
+        }
+
+        if (findResult.UnwrapOr(new Option<Book>.None()) is not Option<Book>.Some(var book))
+        {
+            return Result<Option<Book>, Error>.Ok(new Option<Book>.None());
+        }
+
+        book.Title = title;
+        book.Author = author;
+        book.Description = string.IsNullOrWhiteSpace(description) ? null : description;
+        book.YearOfPublication = yearOfPublication is > 0 ? yearOfPublication : null;
+        book.UpdatedAt = DateTimeOffset.UtcNow;
+
+        var saveResult = await dbContext.SaveChangesSafeAsync(ct);
+        return saveResult
+            .Map(_ => (Option<Book>)new Option<Book>.Some(book))
+            .MapError(err => DbErrorMapper.ToDomainError(err, $"Unable to update book {id}"));
+    }
+
+    /// <summary>
+    /// Soft-deletes a book only if it is not currently borrowed, using a row-level lock to prevent races.
+    /// </summary>
+    public async Task<Result<Option<int>, Error>> SoftDeleteBookIfNotBorrowedAsync(int id, CancellationToken ct = default)
+    {
+        var strategy = dbContext.Database.CreateExecutionStrategy();
+
+        return await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
+
+            var bookResult = await dbContext.ExecuteSafeAsync(
+                (ctx, token) => ctx.Books
+                    .FromSqlInterpolated($"SELECT * FROM books WHERE id = {id} AND deleted_at IS NULL FOR UPDATE")
+                    .SingleOrNoneAsync(token),
+                ct);
+
+            if (bookResult.TryGetError(out var bookErr))
+            {
+                await transaction.RollbackAsync(ct);
+                return Result<Option<int>, Error>.Err(DbErrorMapper.ToDomainError(bookErr, $"Unable to lock book {id} for deletion"));
+            }
+
+            if (bookResult.UnwrapOr(new Option<Book>.None()) is not Option<Book>.Some(var book))
+            {
+                await transaction.RollbackAsync(ct);
+                return Result<Option<int>, Error>.Ok(new Option<int>.None());
+            }
+
+            var hasActiveLoan = await dbContext.BorrowedBooks
+                .AnyAsync(bb => bb.BookId == id && bb.ReturnedAt == null, ct);
+
+            if (!book.Available || hasActiveLoan)
+            {
+                await transaction.RollbackAsync(ct);
+                return Result<Option<int>, Error>.Err(
+                    Error.New("Cannot delete a book that is currently borrowed", ErrorKind.AlreadyExists));
+            }
+
+            book.DeletedAt = DateTimeOffset.UtcNow;
+
+            var saveResult = await dbContext.SaveChangesSafeAsync(ct);
+            if (saveResult.TryGetError(out var saveErr))
+            {
+                await transaction.RollbackAsync(ct);
+                return Result<Option<int>, Error>.Err(DbErrorMapper.ToDomainError(saveErr, $"Unable to delete book {id}"));
+            }
+
+            await transaction.CommitAsync(ct);
+            return Result<Option<int>, Error>.Ok(new Option<int>.Some(book.Id));
+        });
+    }
+
+    public async Task<Result<bool, Error>> HasAnyLibrarianAsync(CancellationToken ct = default)
+    {
+        var result = await dbContext.ExecuteSafeAsync(
+            (ctx, token) => ctx.Users
+                .AsNoTracking()
+                .AnyAsync(u => u.DeletedAt == null && u.Role == UserRole.Librarian, token),
+            ct);
+
+        return result.MapError(err => DbErrorMapper.ToDomainError(err, "Unable to check library initialization status"));
+    }
+
+    public async Task<Result<User, Error>> CreateInitialLibrarianAsync(
+        string fullName,
+        string email,
+        string encryptedPassword,
+        CancellationToken ct = default)
+    {
+        var strategy = dbContext.Database.CreateExecutionStrategy();
+
+        return await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
+
+            var exists = await dbContext.Users
+                .AnyAsync(u => u.DeletedAt == null && u.Role == UserRole.Librarian, ct);
+
+            if (exists)
+            {
+                await transaction.RollbackAsync(ct);
+                return Result<User, Error>.Err(
+                    Error.New("Initial librarian has already been created", ErrorKind.AlreadyExists));
+            }
+
+            var now = DateTimeOffset.UtcNow;
+            var librarian = new User
+            {
+                FullName = fullName,
+                Email = email.ToLowerInvariant(),
+                EncryptedPassword = encryptedPassword,
+                Role = UserRole.Librarian,
+                IsActive = true,
+                CreatedAt = now,
+                UpdatedAt = now
+            };
+
+            dbContext.Users.Add(librarian);
+
+            var saveResult = await dbContext.SaveChangesSafeAsync(ct);
+            if (saveResult.TryGetError(out var saveErr))
+            {
+                await transaction.RollbackAsync(ct);
+                return Result<User, Error>.Err(DbErrorMapper.ToDomainError(saveErr, "Unable to create initial librarian"));
+            }
+
+            await transaction.CommitAsync(ct);
+            return Result<User, Error>.Ok(librarian);
+        });
+    }
+
+    public async Task<Result<IReadOnlyList<User>, Error>> ListUsersAsync(CancellationToken ct = default)
+    {
+        var result = await dbContext.ExecuteSafeAsync<LibraryDbContext, IReadOnlyList<User>>(
+            async (ctx, token) => await ctx.Users
+                .AsNoTracking()
+                .Where(u => u.DeletedAt == null)
+                .OrderBy(u => u.Id)
+                .ToListAsync(token),
+            ct);
+
+        return result.MapError(err => DbErrorMapper.ToDomainError(err, "Unable to list users"));
+    }
+
+    public async Task<Result<Option<User>, Error>> FindUserByIdAsync(int id, CancellationToken ct = default)
+    {
+        var result = await dbContext.ExecuteSafeAsync(
+            (ctx, token) => ctx.Users
+                .AsNoTracking()
+                .Where(u => u.Id == id && u.DeletedAt == null)
+                .SingleOrNoneAsync(token),
+            ct);
+
+        return result.MapError(err => DbErrorMapper.ToDomainError(err, $"Unable to fetch user {id}"));
+    }
+
+    public async Task<Result<Option<User>, Error>> FindUserByEmailAsync(string email, CancellationToken ct = default)
+    {
+        var normalized = email.Trim().ToLowerInvariant();
+        var result = await dbContext.ExecuteSafeAsync(
+            (ctx, token) => ctx.Users
+                .AsNoTracking()
+                .Where(u => u.Email == normalized && u.DeletedAt == null)
+                .SingleOrNoneAsync(token),
+            ct);
+
+        return result.MapError(err => DbErrorMapper.ToDomainError(err, "Unable to look up user by email"));
+    }
+
+    public async Task<Result<User, Error>> CreateUserAsync(
+        string fullName,
+        string email,
+        string encryptedPassword,
+        UserRole role,
+        CancellationToken ct = default)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var user = new User
+        {
+            FullName = fullName,
+            Email = email.Trim().ToLowerInvariant(),
+            EncryptedPassword = encryptedPassword,
+            Role = role,
+            IsActive = true,
+            CreatedAt = now,
+            UpdatedAt = now
+        };
+
+        dbContext.Users.Add(user);
+
+        var saveResult = await dbContext.SaveChangesSafeAsync(ct);
+        return saveResult
+            .Map(_ => user)
+            .MapError(err => DbErrorMapper.ToDomainError(err, "Unable to create user"));
+    }
+
+    public async Task<Result<Option<User>, Error>> UpdateUserAsync(int id, string fullName, string email, CancellationToken ct = default)
+    {
+        var findResult = await dbContext.ExecuteSafeAsync(
+            (ctx, token) => ctx.Users
+                .Where(u => u.Id == id && u.DeletedAt == null)
+                .SingleOrNoneAsync(token),
+            ct);
+
+        if (findResult.TryGetError(out var findErr))
+        {
+            return Result<Option<User>, Error>.Err(DbErrorMapper.ToDomainError(findErr, $"Unable to find user {id} for update"));
+        }
+
+        if (findResult.UnwrapOr(new Option<User>.None()) is not Option<User>.Some(var user))
+        {
+            return Result<Option<User>, Error>.Ok(new Option<User>.None());
+        }
+
+        user.FullName = fullName;
+        user.Email = email.Trim().ToLowerInvariant();
+        user.UpdatedAt = DateTimeOffset.UtcNow;
+
+        var saveResult = await dbContext.SaveChangesSafeAsync(ct);
+        return saveResult
+            .Map(_ => (Option<User>)new Option<User>.Some(user))
+            .MapError(err => DbErrorMapper.ToDomainError(err, $"Unable to update user {id}"));
+    }
+
+    public async Task<Result<Option<User>, Error>> SetUserActiveStatusAsync(
+        int targetUserId,
+        int actingUserId,
+        bool isActive,
+        CancellationToken ct = default)
+    {
+        if (!isActive && targetUserId == actingUserId)
+        {
+            return Result<Option<User>, Error>.Err(
+                Error.New("You cannot deactivate your own account", ErrorKind.InvalidOperation));
+        }
+
+        var strategy = dbContext.Database.CreateExecutionStrategy();
+
+        return await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
+
+            var findResult = await dbContext.ExecuteSafeAsync(
+                (ctx, token) => ctx.Users
+                    .Where(u => u.Id == targetUserId && u.DeletedAt == null)
+                    .SingleOrNoneAsync(token),
+                ct);
+
+            if (findResult.TryGetError(out var findErr))
+            {
+                await transaction.RollbackAsync(ct);
+                return Result<Option<User>, Error>.Err(DbErrorMapper.ToDomainError(findErr, $"Unable to find user {targetUserId}"));
+            }
+
+            if (findResult.UnwrapOr(new Option<User>.None()) is not Option<User>.Some(var user))
+            {
+                await transaction.RollbackAsync(ct);
+                return Result<Option<User>, Error>.Ok(new Option<User>.None());
+            }
+
+            if (!isActive && user.Role == UserRole.Librarian && user.IsActive)
+            {
+                var activeLibrarians = await dbContext.Users
+                    .CountAsync(u => u.DeletedAt == null && u.Role == UserRole.Librarian && u.IsActive, ct);
+
+                if (activeLibrarians <= 1)
+                {
+                    await transaction.RollbackAsync(ct);
+                    return Result<Option<User>, Error>.Err(
+                        Error.New("At least one active librarian must remain", ErrorKind.AlreadyExists));
+                }
+            }
+
+            user.IsActive = isActive;
+            user.UpdatedAt = DateTimeOffset.UtcNow;
+
+            var saveResult = await dbContext.SaveChangesSafeAsync(ct);
+            if (saveResult.TryGetError(out var saveErr))
+            {
+                await transaction.RollbackAsync(ct);
+                return Result<Option<User>, Error>.Err(DbErrorMapper.ToDomainError(saveErr, $"Unable to update active status for user {targetUserId}"));
+            }
+
+            await transaction.CommitAsync(ct);
+            return Result<Option<User>, Error>.Ok(new Option<User>.Some(user));
+        });
+    }
+
+    public async Task<Result<Option<int>, Error>> SoftDeleteUserAsync(
+        int targetUserId,
+        int actingUserId,
+        CancellationToken ct = default)
+    {
+        if (targetUserId == actingUserId)
+        {
+            return Result<Option<int>, Error>.Err(
+                Error.New("You cannot delete your own account", ErrorKind.InvalidOperation));
+        }
+
+        var strategy = dbContext.Database.CreateExecutionStrategy();
+
+        return await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
+
+            var findResult = await dbContext.ExecuteSafeAsync(
+                (ctx, token) => ctx.Users
+                    .Where(u => u.Id == targetUserId && u.DeletedAt == null)
+                    .SingleOrNoneAsync(token),
+                ct);
+
+            if (findResult.TryGetError(out var findErr))
+            {
+                await transaction.RollbackAsync(ct);
+                return Result<Option<int>, Error>.Err(DbErrorMapper.ToDomainError(findErr, $"Unable to find user {targetUserId} for deletion"));
+            }
+
+            if (findResult.UnwrapOr(new Option<User>.None()) is not Option<User>.Some(var user))
+            {
+                await transaction.RollbackAsync(ct);
+                return Result<Option<int>, Error>.Ok(new Option<int>.None());
+            }
+
+            if (user.Role == UserRole.Librarian)
+            {
+                var remainingLibrarians = await dbContext.Users
+                    .CountAsync(u => u.DeletedAt == null && u.Role == UserRole.Librarian && u.Id != targetUserId, ct);
+
+                if (remainingLibrarians < 1)
+                {
+                    await transaction.RollbackAsync(ct);
+                    return Result<Option<int>, Error>.Err(
+                        Error.New("At least one librarian must remain", ErrorKind.AlreadyExists));
+                }
+            }
+
+            user.DeletedAt = DateTimeOffset.UtcNow;
+            user.IsActive = false;
+
+            var saveResult = await dbContext.SaveChangesSafeAsync(ct);
+            if (saveResult.TryGetError(out var saveErr))
+            {
+                await transaction.RollbackAsync(ct);
+                return Result<Option<int>, Error>.Err(DbErrorMapper.ToDomainError(saveErr, $"Unable to delete user {targetUserId}"));
+            }
+
+            await transaction.CommitAsync(ct);
+            return Result<Option<int>, Error>.Ok(new Option<int>.Some(user.Id));
+        });
+    }
+
+    public async Task<Result<BorrowedBook, Error>> BorrowBookAsync(
+        int bookId,
+        int userId,
+        DateTimeOffset dueDate,
+        CancellationToken ct = default)
+    {
+        var strategy = dbContext.Database.CreateExecutionStrategy();
+
+        return await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
+
+            var bookResult = await dbContext.ExecuteSafeAsync(
+                (ctx, token) => ctx.Books
+                    .FromSqlInterpolated($"SELECT * FROM books WHERE id = {bookId} AND deleted_at IS NULL FOR UPDATE")
+                    .SingleOrNoneAsync(token),
+                ct);
+
+            if (bookResult.TryGetError(out var bookErr))
+            {
+                await transaction.RollbackAsync(ct);
+                return Result<BorrowedBook, Error>.Err(DbErrorMapper.ToDomainError(bookErr, "Unable to lock book for borrowing"));
+            }
+
+            if (bookResult.UnwrapOr(new Option<Book>.None()) is not Option<Book>.Some(var book))
+            {
+                await transaction.RollbackAsync(ct);
+                return Result<BorrowedBook, Error>.Err(Error.New("Book not found", ErrorKind.NotFound));
+            }
+
+            if (!book.Available)
+            {
+                await transaction.RollbackAsync(ct);
+                return Result<BorrowedBook, Error>.Err(Error.New("Book is not available for borrowing", ErrorKind.AlreadyExists));
+            }
+
+            var userResult = await dbContext.ExecuteSafeAsync(
+                (ctx, token) => ctx.Users
+                    .AsNoTracking()
+                    .Where(u => u.Id == userId && u.DeletedAt == null)
+                    .SingleOrNoneAsync(token),
+                ct);
+
+            if (userResult.TryGetError(out var userErr))
+            {
+                await transaction.RollbackAsync(ct);
+                return Result<BorrowedBook, Error>.Err(DbErrorMapper.ToDomainError(userErr, "Unable to verify user"));
+            }
+
+            if (userResult.UnwrapOr(new Option<User>.None()) is not Option<User>.Some(var user))
+            {
+                await transaction.RollbackAsync(ct);
+                return Result<BorrowedBook, Error>.Err(Error.New("User not found", ErrorKind.NotFound));
+            }
+
+            if (!user.IsActive)
+            {
+                await transaction.RollbackAsync(ct);
+                return Result<BorrowedBook, Error>.Err(Error.New("Deactivated users cannot borrow books", ErrorKind.PermissionDenied));
+            }
+
+            var borrowRecord = new BorrowedBook
+            {
+                BookId = bookId,
+                UserId = userId,
+                BorrowedAt = DateTimeOffset.UtcNow,
+                DueDate = dueDate,
+                ReturnedAt = null
+            };
+
+            dbContext.BorrowedBooks.Add(borrowRecord);
+            book.Available = false;
+            book.UpdatedAt = DateTimeOffset.UtcNow;
+
+            var saveResult = await dbContext.SaveChangesSafeAsync(ct);
+            if (saveResult.TryGetError(out var saveErr))
+            {
+                await transaction.RollbackAsync(ct);
+                return Result<BorrowedBook, Error>.Err(DbErrorMapper.ToDomainError(saveErr, "Unable to borrow book"));
+            }
+
+            await transaction.CommitAsync(ct);
+            return Result<BorrowedBook, Error>.Ok(borrowRecord);
+        });
+    }
+
+    public async Task<Result<BorrowedBook, Error>> ReturnBookAsync(int bookId, int userId, CancellationToken ct = default)
+    {
+        var strategy = dbContext.Database.CreateExecutionStrategy();
+
+        return await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
+
+            var activeLoanResult = await dbContext.ExecuteSafeAsync(
+                (ctx, token) => ctx.BorrowedBooks
+                    .Where(bb => bb.BookId == bookId && bb.UserId == userId && bb.ReturnedAt == null)
+                    .SingleOrNoneAsync(token),
+                ct);
+
+            if (activeLoanResult.TryGetError(out var loanErr))
+            {
+                await transaction.RollbackAsync(ct);
+                return Result<BorrowedBook, Error>.Err(DbErrorMapper.ToDomainError(loanErr, "Unable to retrieve borrow record"));
+            }
+
+            if (activeLoanResult.UnwrapOr(new Option<BorrowedBook>.None()) is not Option<BorrowedBook>.Some(var borrowRecord))
+            {
+                await transaction.RollbackAsync(ct);
+                return Result<BorrowedBook, Error>.Err(Error.New("No active borrow record found", ErrorKind.NotFound));
+            }
+
+            var now = DateTimeOffset.UtcNow;
+            borrowRecord.ReturnedAt = now;
+
+            var bookOption = await dbContext.Books
+                .Where(b => b.Id == bookId)
+                .SingleOrNoneAsync(ct);
+
+            if (bookOption is Option<Book>.Some(var book))
+            {
+                book.Available = true;
+                book.UpdatedAt = now;
+            }
+
+            var saveResult = await dbContext.SaveChangesSafeAsync(ct);
+            if (saveResult.TryGetError(out var saveErr))
+            {
+                await transaction.RollbackAsync(ct);
+                return Result<BorrowedBook, Error>.Err(DbErrorMapper.ToDomainError(saveErr, "Unable to return book"));
+            }
+
+            await transaction.CommitAsync(ct);
+            return Result<BorrowedBook, Error>.Ok(borrowRecord);
+        });
+    }
+
+    public async Task<Result<IReadOnlyList<BorrowedBookRow>, Error>> GetUserBorrowedBooksAsync(int userId, CancellationToken ct = default)
+    {
+        var result = await dbContext.ExecuteSafeAsync<LibraryDbContext, IReadOnlyList<BorrowedBookRow>>(
+            async (ctx, token) => await ctx.BorrowedBooks
+                .AsNoTracking()
+                .Where(bb => bb.UserId == userId && bb.ReturnedAt == null)
+                .OrderByDescending(bb => bb.BorrowedAt)
+                .Select(bb => new BorrowedBookRow(
+                    bb.Id,
+                    bb.BookId,
+                    bb.UserId,
+                    bb.BorrowedAt,
+                    bb.DueDate,
+                    bb.ReturnedAt,
+                    bb.Book.Title,
+                    bb.Book.Author))
+                .ToListAsync(token),
+            ct);
+
+        return result.MapError(err => DbErrorMapper.ToDomainError(err, "Unable to get user borrowed books"));
+    }
+
+    public async Task<Result<IReadOnlyList<BorrowedBookRow>, Error>> GetUserBorrowHistoryAsync(int userId, CancellationToken ct = default)
+    {
+        var result = await dbContext.ExecuteSafeAsync<LibraryDbContext, IReadOnlyList<BorrowedBookRow>>(
+            async (ctx, token) => await ctx.BorrowedBooks
+                .AsNoTracking()
+                .Where(bb => bb.UserId == userId)
+                .OrderByDescending(bb => bb.BorrowedAt)
+                .Select(bb => new BorrowedBookRow(
+                    bb.Id,
+                    bb.BookId,
+                    bb.UserId,
+                    bb.BorrowedAt,
+                    bb.DueDate,
+                    bb.ReturnedAt,
+                    bb.Book.Title,
+                    bb.Book.Author))
+                .ToListAsync(token),
+            ct);
+
+        return result.MapError(err => DbErrorMapper.ToDomainError(err, "Unable to fetch borrow history"));
+    }
+
+    public async Task<Result<IReadOnlyList<OverdueBookRow>, Error>> GetOverdueBooksAsync(CancellationToken ct = default)
+    {
+        var now = DateTimeOffset.UtcNow;
+
+        var result = await dbContext.ExecuteSafeAsync<LibraryDbContext, IReadOnlyList<OverdueBookRow>>(
+            async (ctx, token) => await ctx.BorrowedBooks
+                .AsNoTracking()
+                .Where(bb => bb.ReturnedAt == null && bb.DueDate < now)
+                .OrderBy(bb => bb.DueDate)
+                .Select(bb => new OverdueBookRow(
+                    bb.Id,
+                    bb.BookId,
+                    bb.UserId,
+                    bb.BorrowedAt,
+                    bb.DueDate,
+                    bb.ReturnedAt,
+                    bb.Book.Title,
+                    bb.Book.Author,
+                    bb.User.FullName,
+                    bb.User.Email))
+                .ToListAsync(token),
+            ct);
+
+        return result.MapError(err => DbErrorMapper.ToDomainError(err, "Unable to get overdue books"));
+    }
+
+    public async Task<Result<ReminderRow, Error>> CreateReminderAsync(
+        int userId,
+        int? bookId,
+        int sentByUserId,
+        string message,
+        CancellationToken ct = default)
+    {
+        var userExists = await dbContext.ExecuteSafeAsync(
+            (ctx, token) => ctx.Users.AsNoTracking().AnyAsync(u => u.Id == userId && u.DeletedAt == null, token),
+            ct);
+
+        if (userExists.TryGetError(out var userErr))
+        {
+            return Result<ReminderRow, Error>.Err(DbErrorMapper.ToDomainError(userErr, "Unable to verify recipient user"));
+        }
+
+        if (!userExists.UnwrapOr(false))
+        {
+            return Result<ReminderRow, Error>.Err(Error.New("Recipient user not found", ErrorKind.NotFound));
+        }
+
+        var reminder = new Reminder
+        {
+            UserId = userId,
+            BookId = bookId is > 0 ? bookId : null,
+            SentByUserId = sentByUserId,
+            Message = message,
+            CreatedAt = DateTimeOffset.UtcNow
+        };
+
+        dbContext.Reminders.Add(reminder);
+
+        var saveResult = await dbContext.SaveChangesSafeAsync(ct);
+        if (saveResult.TryGetError(out var saveErr))
+        {
+            return Result<ReminderRow, Error>.Err(DbErrorMapper.ToDomainError(saveErr, "Unable to send reminder"));
+        }
+
+        var loaded = await dbContext.ExecuteSafeAsync(
+            (ctx, token) => ctx.Reminders
+                .AsNoTracking()
+                .Where(r => r.Id == reminder.Id)
+                .Select(r => new ReminderRow(
+                    r.Id,
+                    r.UserId,
+                    r.BookId,
+                    r.Book != null ? r.Book.Title : null,
+                    r.SentByUserId,
+                    r.SentByUser.FullName,
+                    r.Message,
+                    r.CreatedAt,
+                    r.ReadAt))
+                .SingleAsync(token),
+            ct);
+
+        return loaded.MapError(err => DbErrorMapper.ToDomainError(err, "Unable to load created reminder"));
+    }
+
+    public async Task<Result<IReadOnlyList<ReminderRow>, Error>> GetRemindersForUserAsync(int userId, CancellationToken ct = default)
+    {
+        var result = await dbContext.ExecuteSafeAsync<LibraryDbContext, IReadOnlyList<ReminderRow>>(
+            async (ctx, token) => await ctx.Reminders
+                .AsNoTracking()
+                .Where(r => r.UserId == userId)
+                .OrderByDescending(r => r.CreatedAt)
+                .Select(r => new ReminderRow(
+                    r.Id,
+                    r.UserId,
+                    r.BookId,
+                    r.Book != null ? r.Book.Title : null,
+                    r.SentByUserId,
+                    r.SentByUser.FullName,
+                    r.Message,
+                    r.CreatedAt,
+                    r.ReadAt))
+                .ToListAsync(token),
+            ct);
+
+        return result.MapError(err => DbErrorMapper.ToDomainError(err, "Unable to fetch reminders"));
+    }
+
+    public async Task<Result<Option<ReminderRow>, Error>> MarkReminderReadAsync(int reminderId, int userId, CancellationToken ct = default)
+    {
+        var findResult = await dbContext.ExecuteSafeAsync(
+            (ctx, token) => ctx.Reminders
+                .Where(r => r.Id == reminderId && r.UserId == userId)
+                .SingleOrNoneAsync(token),
+            ct);
+
+        if (findResult.TryGetError(out var findErr))
+        {
+            return Result<Option<ReminderRow>, Error>.Err(DbErrorMapper.ToDomainError(findErr, "Unable to find reminder"));
+        }
+
+        if (findResult.UnwrapOr(new Option<Reminder>.None()) is not Option<Reminder>.Some(var reminder))
+        {
+            return Result<Option<ReminderRow>, Error>.Ok(new Option<ReminderRow>.None());
+        }
+
+        reminder.ReadAt ??= DateTimeOffset.UtcNow;
+
+        var saveResult = await dbContext.SaveChangesSafeAsync(ct);
+        if (saveResult.TryGetError(out var saveErr))
+        {
+            return Result<Option<ReminderRow>, Error>.Err(DbErrorMapper.ToDomainError(saveErr, "Unable to update reminder"));
+        }
+
+        var loaded = await dbContext.ExecuteSafeAsync(
+            (ctx, token) => ctx.Reminders
+                .AsNoTracking()
+                .Where(r => r.Id == reminder.Id)
+                .Select(r => new ReminderRow(
+                    r.Id,
+                    r.UserId,
+                    r.BookId,
+                    r.Book != null ? r.Book.Title : null,
+                    r.SentByUserId,
+                    r.SentByUser.FullName,
+                    r.Message,
+                    r.CreatedAt,
+                    r.ReadAt))
+                .SingleAsync(token),
+            ct);
+
+        return loaded
+            .Map(row => (Option<ReminderRow>)new Option<ReminderRow>.Some(row))
+            .MapError(err => DbErrorMapper.ToDomainError(err, "Unable to load reminder"));
+    }
+}

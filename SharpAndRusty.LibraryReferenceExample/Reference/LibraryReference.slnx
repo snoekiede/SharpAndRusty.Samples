@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LibraryReference.Api/LibraryReference.Api.csproj" />
+    <Project Path="src/LibraryReference.AppHost/LibraryReference.AppHost.csproj" />
+    <Project Path="src/LibraryReference.ServiceDefaults/LibraryReference.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LibraryReference.Api.Tests/LibraryReference.Api.Tests.csproj" />
+  </Folder>
+</Solution>
