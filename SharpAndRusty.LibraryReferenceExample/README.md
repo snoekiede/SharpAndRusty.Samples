@@ -81,21 +81,13 @@ Callers have no compile-time signal about what can fail, and every expected `404
 ```csharp
 public async Task<Result<BookResponse, Error>> GetBookByIdAsync(int id, CancellationToken ct = default)
 {
-    var idResult = RequestValidators.ValidatePositiveId(id, "book id");
-    if (idResult.IsFailure)
-    {
-        return idResult.Map<int, Error, BookResponse>(_ => null!);
-    }
-
-    var found = await repository.FindBookByIdAsync(id, ct);
-    return found.Bind(option => option switch
-    {
-        Option<Book>.Some(var book) => Result<BookResponse, Error>.Ok(BookResponse.FromEntity(book)),
-        _ => Result<BookResponse, Error>.Err(Error.New("Book not found", ErrorKind.NotFound))
-    });
+    return await RequestValidators.ValidatePositiveId(id, "book id")
+        .BindAsync(validId => repository.FindBookByIdAsync(validId, ct))
+        .BindAsync(option => option.ToResult(() => Error.New("Book not found", ErrorKind.NotFound)))
+        .MapAsync(BookResponse.FromEntity);
 }
 ```
-Failure is explicit in the return type, categorized with `ErrorKind`, and zero exceptions are thrown for normal domain outcomes.
+`ToResult` creates the not-found error only when the option is empty. Validation and repository errors flow through unchanged, while successful values are mapped to responses. The cancellation token is passed to the repository; the composition steps do not independently check it. Failure is explicit in the return type, categorized with `ErrorKind`, and zero exceptions are thrown for normal domain outcomes.
 
 ---
 

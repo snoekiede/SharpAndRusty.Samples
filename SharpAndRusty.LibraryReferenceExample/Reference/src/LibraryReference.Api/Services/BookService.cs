@@ -24,18 +24,10 @@ public sealed class BookService(
 
     public async Task<Result<BookResponse, Error>> GetBookByIdAsync(int id, CancellationToken ct = default)
     {
-        var idResult = RequestValidators.ValidatePositiveId(id, "book id");
-        if (idResult.IsFailure)
-        {
-            return idResult.Map<int, Error, BookResponse>(_ => null!);
-        }
-
-        var found = await repository.FindBookByIdAsync(id, ct);
-        return found.Bind(option => option switch
-        {
-            Option<Book>.Some(var book) => Result<BookResponse, Error>.Ok(BookResponse.FromEntity(book)),
-            _ => Result<BookResponse, Error>.Err(Error.New("Book not found", ErrorKind.NotFound))
-        });
+        return await RequestValidators.ValidatePositiveId(id, "book id")
+            .BindAsync(validId => repository.FindBookByIdAsync(validId, ct))
+            .BindAsync(option => option.ToResult(() => Error.New("Book not found", ErrorKind.NotFound)))
+            .MapAsync(BookResponse.FromEntity);
     }
 
     public async Task<Result<BookResponse, Error>> CreateBookAsync(
@@ -68,11 +60,9 @@ public sealed class BookService(
         }
 
         var updated = await repository.UpdateBookAsync(id, title, author, description, yearOfPublication, expectedVersion, ct);
-        return updated.Bind(option => option switch
-        {
-            Option<Book>.Some(var book) => Result<BookResponse, Error>.Ok(BookResponse.FromEntity(book)),
-            _ => Result<BookResponse, Error>.Err(Error.New("Book not found", ErrorKind.NotFound))
-        });
+        return updated
+            .Bind(option => option.ToResult(() => Error.New("Book not found", ErrorKind.NotFound)))
+            .Map(BookResponse.FromEntity);
     }
 
     public async Task<Result<Unit, Error>> DeleteBookAsync(int id, CancellationToken ct = default)
