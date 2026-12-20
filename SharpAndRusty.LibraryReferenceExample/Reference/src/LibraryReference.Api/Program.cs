@@ -57,6 +57,12 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
             ValidAudience = jwt.Audience,
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.SigningKey))
         };
+
+        // A valid signature isn't enough: re-check the account (active, exists, same role) on every request.
+        bearer.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = JwtAccountValidator.ValidateAsync
+        };
     });
 
 builder.Services.AddAuthorization();

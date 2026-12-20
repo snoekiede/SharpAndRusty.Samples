@@ -39,6 +39,12 @@ dotnet user-secrets set "Jwt:SigningKey" "<random 32+ char value>" --project src
 
 In production, supply `Jwt__SigningKey` from your secret store (for example Azure Key Vault or an Aspire secret parameter).
 
+## Revoking access for deactivated users
+
+JWTs are stateless and live for 12 hours, so the API revalidates the account on every authenticated request. `JwtAccountValidator` runs from the JwtBearer `OnTokenValidated` event and rejects the token (HTTP 401) when the user no longer exists, has been deactivated, or has a different role than the one in the token. If the database lookup fails, the request is rejected (fail closed).
+
+Trade-offs: this costs one indexed primary-key lookup per request, and a change takes effect immediately. Alternatives are a security stamp / token version claim, or short-lived access tokens with refresh-token revocation. A short-lived cache in front of the lookup would reduce load at the cost of a small revocation delay.
+
 ## Running with .NET Aspire
 
 Prerequisites: **.NET 10 SDK**, **Docker Desktop** (for PostgreSQL), and **Node.js 22+**.
