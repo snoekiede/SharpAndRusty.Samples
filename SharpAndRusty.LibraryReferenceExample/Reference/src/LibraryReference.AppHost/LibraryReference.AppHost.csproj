@@ -5,6 +5,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <UserSecretsId>libraryreference-apphost-4b8d6f21-3c7a-49e5-b0d2-1f6a9c3e8d57</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

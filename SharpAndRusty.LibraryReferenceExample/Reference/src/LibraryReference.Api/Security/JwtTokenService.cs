@@ -2,23 +2,18 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using LibraryReference.Api.Data.Entities;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
 namespace LibraryReference.Api.Security;
 
-public sealed class JwtTokenService(IConfiguration configuration) : IJwtTokenService
+public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenService
 {
-    public const string DefaultDevSigningKey = "SharpAndRusty-LibraryReference-Dev-Jwt-Signing-Key-2026-32BytesMin!";
-    public const string DefaultIssuer = "LibraryReference.Api";
-    public const string DefaultAudience = "LibraryReference.Web";
+    private readonly JwtOptions _options = options.Value;
 
     public string GenerateToken(User user)
     {
-        var signingKey = configuration["Jwt:SigningKey"] ?? DefaultDevSigningKey;
-        var issuer = configuration["Jwt:Issuer"] ?? DefaultIssuer;
-        var audience = configuration["Jwt:Audience"] ?? DefaultAudience;
-
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey));
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_options.SigningKey));
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
         var claims = new[]
@@ -31,8 +26,8 @@ public sealed class JwtTokenService(IConfiguration configuration) : IJwtTokenSer
         };
 
         var token = new JwtSecurityToken(
-            issuer: issuer,
-            audience: audience,
+            issuer: _options.Issuer,
+            audience: _options.Audience,
             claims: claims,
             expires: DateTime.UtcNow.AddHours(12),
             signingCredentials: credentials);

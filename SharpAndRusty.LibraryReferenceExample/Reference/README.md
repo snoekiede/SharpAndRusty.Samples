@@ -25,6 +25,20 @@ A reference application demonstrating the **Esox.SharpAndRusty** NuGet ecosystem
 - `src/LibraryReference.Web` — React + TypeScript + Vite frontend
 - `tests/LibraryReference.Api.Tests` — xUnit unit tests with mocked `ILibraryRepository`
 
+## Configuring the JWT signing key
+
+There is no built-in default signing key: the API refuses to start unless `Jwt:SigningKey` (at least 32 characters) is configured. `Jwt:Issuer` and `Jwt:Audience` are optional.
+
+```bash
+# Aspire (AppHost passes the secret parameter to the API as Jwt__SigningKey)
+dotnet user-secrets set "Parameters:jwt-signing-key" "<random 32+ char value>" --project src/LibraryReference.AppHost
+
+# Running the API on its own
+dotnet user-secrets set "Jwt:SigningKey" "<random 32+ char value>" --project src/LibraryReference.Api
+```
+
+In production, supply `Jwt__SigningKey` from your secret store (for example Azure Key Vault or an Aspire secret parameter).
+
 ## Running with .NET Aspire
 
 Prerequisites: **.NET 10 SDK**, **Docker Desktop** (for PostgreSQL), and **Node.js 22+**.
