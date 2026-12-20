@@ -12,6 +12,9 @@ public sealed class BorrowedBook
     public DateTimeOffset DueDate { get; set; }
     public DateTimeOffset? ReturnedAt { get; set; }
 
+    /// <summary>The user who recorded the return: the reader themselves, or a librarian acting on their behalf.</summary>
+    public int? ReturnedByUserId { get; set; }
+
     public Book Book { get; set; } = null!;
     public User User { get; set; } = null!;
 }

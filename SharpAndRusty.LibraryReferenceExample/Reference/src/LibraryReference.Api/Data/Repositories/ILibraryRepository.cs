@@ -72,6 +72,9 @@ public interface ILibraryRepository
     // Borrowing & Returning (transactional + concurrency-safe)
     Task<Result<BorrowedBook, Error>> BorrowBookAsync(int bookId, int userId, DateTimeOffset dueDate, CancellationToken ct = default);
     Task<Result<BorrowedBook, Error>> ReturnBookAsync(int bookId, int userId, CancellationToken ct = default);
+
+    /// <summary>Records a return of <paramref name="readerUserId"/>'s active loan on behalf of a librarian, even if the reader was deactivated or deleted.</summary>
+    Task<Result<BorrowedBook, Error>> ReturnBookOnBehalfAsync(int bookId, int readerUserId, int librarianUserId, CancellationToken ct = default);
     Task<Result<IReadOnlyList<BorrowedBookRow>, Error>> GetUserBorrowedBooksAsync(int userId, CancellationToken ct = default);
     Task<Result<IReadOnlyList<BorrowedBookRow>, Error>> GetUserBorrowHistoryAsync(int userId, CancellationToken ct = default);
     Task<Result<IReadOnlyList<OverdueBookRow>, Error>> GetOverdueBooksAsync(CancellationToken ct = default);

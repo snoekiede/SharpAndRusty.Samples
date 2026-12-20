@@ -13,6 +13,7 @@ public interface IBookService
 
     Task<Result<BorrowRecordResponse, Error>> BorrowBookAsync(int bookId, int userId, int days, CancellationToken ct = default);
     Task<Result<ReturnRecordResponse, Error>> ReturnBookAsync(int bookId, int userId, CancellationToken ct = default);
+    Task<Result<ReturnRecordResponse, Error>> ReturnBookOnBehalfAsync(int bookId, int readerUserId, int librarianUserId, CancellationToken ct = default);
     Task<Result<IReadOnlyList<BorrowedBookRowResponse>, Error>> GetUserBorrowedBooksAsync(int userId, CancellationToken ct = default);
     Task<Result<IReadOnlyList<OverdueBookRowResponse>, Error>> GetOverdueBooksAsync(CancellationToken ct = default);
 }

@@ -31,12 +31,14 @@ public sealed record ReturnRecordResponse(
     int Id,
     int BookId,
     int UserId,
+    int? ReturnedByUserId,
     string Message)
 {
     public static ReturnRecordResponse FromEntity(BorrowedBook record, string message) => new(
         record.Id,
         record.BookId,
         record.UserId,
+        record.ReturnedByUserId,
         message);
 }
 

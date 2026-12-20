@@ -62,7 +62,8 @@ public partial class InitialLibrarySchema : Migration
                 user_id = table.Column<int>(type: "integer", nullable: false),
                 borrowed_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, defaultValueSql: "CURRENT_TIMESTAMP"),
                 due_date = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
-                returned_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
+                returned_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                returned_by_user_id = table.Column<int>(type: "integer", nullable: true)
             },
             constraints: table =>
             {
@@ -73,6 +74,12 @@ public partial class InitialLibrarySchema : Migration
                     principalTable: "books",
                     principalColumn: "id",
                     onDelete: ReferentialAction.Cascade);
+                table.ForeignKey(
+                    name: "FK_borrowed_books_users_returned_by_user_id",
+                    column: x => x.returned_by_user_id,
+                    principalTable: "users",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Restrict);
                 table.ForeignKey(
                     name: "FK_borrowed_books_users_user_id",
                     column: x => x.user_id,
@@ -126,6 +133,11 @@ public partial class InitialLibrarySchema : Migration
             name: "idx_borrowed_books_book_id",
             table: "borrowed_books",
             column: "book_id");
+
+        migrationBuilder.CreateIndex(
+            name: "IX_borrowed_books_returned_by_user_id",
+            table: "borrowed_books",
+            column: "returned_by_user_id");
 
         migrationBuilder.CreateIndex(
             name: "idx_borrowed_books_user_id",

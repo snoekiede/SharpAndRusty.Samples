@@ -110,6 +110,10 @@ partial class InitialLibrarySchema
                 .HasColumnType("timestamp with time zone")
                 .HasColumnName("returned_at");
 
+            b.Property<int?>("ReturnedByUserId")
+                .HasColumnType("integer")
+                .HasColumnName("returned_by_user_id");
+
             b.Property<int>("UserId")
                 .HasColumnType("integer")
                 .HasColumnName("user_id");
@@ -120,6 +124,8 @@ partial class InitialLibrarySchema
                 .IsUnique()
                 .HasDatabaseName("idx_one_active_borrow_per_book")
                 .HasFilter("returned_at IS NULL");
+
+            b.HasIndex("ReturnedByUserId");
 
             b.HasIndex("UserId")
                 .HasDatabaseName("idx_borrowed_books_user_id");
@@ -251,6 +257,11 @@ partial class InitialLibrarySchema
                 .HasForeignKey("BookId")
                 .OnDelete(DeleteBehavior.Cascade)
                 .IsRequired();
+
+            b.HasOne("LibraryReference.Api.Data.Entities.User", null)
+                .WithMany()
+                .HasForeignKey("ReturnedByUserId")
+                .OnDelete(DeleteBehavior.Restrict);
 
             b.HasOne("LibraryReference.Api.Data.Entities.User", "User")
                 .WithMany("BorrowRecords")

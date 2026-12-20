@@ -425,9 +425,11 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext) : ILibraryRe
         {
             await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
 
+            // Exclusive row lock on the user. BorrowBookAsync takes a shared lock on the same row, so a loan
+            // cannot be created between the outstanding-loan check below and the soft delete.
             var findResult = await dbContext.ExecuteSafeAsync(
                 (ctx, token) => ctx.Users
-                    .Where(u => u.Id == targetUserId && u.DeletedAt == null)
+                    .FromSqlInterpolated($"SELECT * FROM users WHERE id = {targetUserId} AND deleted_at IS NULL FOR UPDATE")
                     .SingleOrNoneAsync(token),
                 ct);
 
@@ -441,6 +443,18 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext) : ILibraryRe
             {
                 await transaction.RollbackAsync(ct);
                 return Result<Option<int>, Error>.Ok(new Option<int>.None());
+            }
+
+            var outstandingLoans = await dbContext.BorrowedBooks
+                .CountAsync(bb => bb.UserId == targetUserId && bb.ReturnedAt == null, ct);
+
+            if (outstandingLoans > 0)
+            {
+                await transaction.RollbackAsync(ct);
+                return Result<Option<int>, Error>.Err(
+                    Error.New(
+                        $"Cannot delete a user with {outstandingLoans} outstanding loan(s); record the return of each borrowed book first",
+                        ErrorKind.AlreadyExists));
             }
 
             if (user.Role == UserRole.Librarian)
@@ -507,10 +521,13 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext) : ILibraryRe
                 return Result<BorrowedBook, Error>.Err(Error.New("Book is not available for borrowing", ErrorKind.AlreadyExists));
             }
 
+            // Lock order is always book, then user. The shared lock lets concurrent borrows by one reader proceed
+            // but blocks SoftDeleteUserAsync (exclusive) until this transaction commits; if the delete wins, the
+            // deleted_at filter is re-evaluated after it commits and the user is no longer found.
             var userResult = await dbContext.ExecuteSafeAsync(
                 (ctx, token) => ctx.Users
+                    .FromSqlInterpolated($"SELECT * FROM users WHERE id = {userId} AND deleted_at IS NULL FOR SHARE")
                     .AsNoTracking()
-                    .Where(u => u.Id == userId && u.DeletedAt == null)
                     .SingleOrNoneAsync(token),
                 ct);
 
@@ -557,7 +574,22 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext) : ILibraryRe
         });
     }
 
-    public async Task<Result<BorrowedBook, Error>> ReturnBookAsync(int bookId, int userId, CancellationToken ct = default)
+    public Task<Result<BorrowedBook, Error>> ReturnBookAsync(int bookId, int userId, CancellationToken ct = default) =>
+        RecordReturnAsync(bookId, userId, returnedByUserId: userId, ct);
+
+    public Task<Result<BorrowedBook, Error>> ReturnBookOnBehalfAsync(
+        int bookId,
+        int readerUserId,
+        int librarianUserId,
+        CancellationToken ct = default) =>
+        RecordReturnAsync(bookId, readerUserId, returnedByUserId: librarianUserId, ct);
+
+    // Deliberately does not require the reader to be active or undeleted: a loan must always be returnable.
+    private async Task<Result<BorrowedBook, Error>> RecordReturnAsync(
+        int bookId,
+        int readerUserId,
+        int returnedByUserId,
+        CancellationToken ct)
     {
         var strategy = dbContext.Database.CreateExecutionStrategy();
 
@@ -565,9 +597,22 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext) : ILibraryRe
         {
             await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
 
+            // Same book lock as borrow and book deletion, so a return cannot interleave with either.
+            var bookLockResult = await dbContext.ExecuteSafeAsync(
+                (ctx, token) => ctx.Books
+                    .FromSqlInterpolated($"SELECT * FROM books WHERE id = {bookId} FOR UPDATE")
+                    .SingleOrNoneAsync(token),
+                ct);
+
+            if (bookLockResult.TryGetError(out var bookErr))
+            {
+                await transaction.RollbackAsync(ct);
+                return Result<BorrowedBook, Error>.Err(DbErrorMapper.ToDomainError(bookErr, "Unable to lock book for return"));
+            }
+
             var activeLoanResult = await dbContext.ExecuteSafeAsync(
                 (ctx, token) => ctx.BorrowedBooks
-                    .Where(bb => bb.BookId == bookId && bb.UserId == userId && bb.ReturnedAt == null)
+                    .Where(bb => bb.BookId == bookId && bb.UserId == readerUserId && bb.ReturnedAt == null)
                     .SingleOrNoneAsync(token),
                 ct);
 
@@ -585,12 +630,9 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext) : ILibraryRe
 
             var now = DateTimeOffset.UtcNow;
             borrowRecord.ReturnedAt = now;
+            borrowRecord.ReturnedByUserId = returnedByUserId;
 
-            var bookOption = await dbContext.Books
-                .Where(b => b.Id == bookId)
-                .SingleOrNoneAsync(ct);
-
-            if (bookOption is Option<Book>.Some(var book))
+            if (bookLockResult.UnwrapOr(new Option<Book>.None()) is Option<Book>.Some(var book))
             {
                 book.Available = true;
                 book.UpdatedAt = now;

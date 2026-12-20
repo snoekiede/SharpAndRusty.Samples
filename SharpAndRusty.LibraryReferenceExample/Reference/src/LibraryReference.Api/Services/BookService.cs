@@ -116,6 +116,20 @@ public sealed class BookService(
             .Map(rec => ReturnRecordResponse.FromEntity(rec, "Book returned successfully"));
     }
 
+    public async Task<Result<ReturnRecordResponse, Error>> ReturnBookOnBehalfAsync(
+        int bookId,
+        int readerUserId,
+        int librarianUserId,
+        CancellationToken ct = default)
+    {
+        var returned = await repository.ReturnBookOnBehalfAsync(bookId, readerUserId, librarianUserId, ct);
+        return returned
+            .Inspect(rec => logger.LogInformation(
+                "AUDIT: librarian {LibrarianUserId} recorded the return of book {BookId} on behalf of reader {ReaderUserId} (loan {LoanId})",
+                librarianUserId, rec.BookId, rec.UserId, rec.Id))
+            .Map(rec => ReturnRecordResponse.FromEntity(rec, "Book return recorded by librarian"));
+    }
+
     public async Task<Result<IReadOnlyList<BorrowedBookRowResponse>, Error>> GetUserBorrowedBooksAsync(
         int userId,
         CancellationToken ct = default)

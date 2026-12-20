@@ -178,6 +178,87 @@ public sealed class BooksControllerTests
     }
 
     [Fact]
+    public async Task ReturnBook_ByReader_RecordsReaderAsReturner()
+    {
+        _repo.Setup(r => r.ReturnBookAsync(1, 2, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<BorrowedBook, Error>.Ok(new BorrowedBook
+            {
+                Id = 7,
+                BookId = 1,
+                UserId = 2,
+                ReturnedByUserId = 2,
+                ReturnedAt = DateTimeOffset.UtcNow
+            }));
+
+        var actionResult = await _controller.ReturnBook(new ReturnBookRequest(1), CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(actionResult);
+        Assert.Equal(2, Assert.IsType<ReturnRecordResponse>(ok.Value).ReturnedByUserId);
+    }
+
+    [Fact]
+    public async Task ReturnBookOnBehalf_PassesLibrarianAndReaderIdsAndReportsAuditInfo()
+    {
+        SetAuthenticatedUser(1, "Librarian");
+        _repo.Setup(r => r.ReturnBookOnBehalfAsync(5, 9, 1, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<BorrowedBook, Error>.Ok(new BorrowedBook
+            {
+                Id = 7,
+                BookId = 5,
+                UserId = 9,
+                ReturnedByUserId = 1,
+                ReturnedAt = DateTimeOffset.UtcNow
+            }));
+
+        var actionResult = await _controller.ReturnBookOnBehalf(5, 9, CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(actionResult);
+        var response = Assert.IsType<ReturnRecordResponse>(ok.Value);
+        Assert.Equal(9, response.UserId);
+        Assert.Equal(1, response.ReturnedByUserId);
+        _repo.Verify(r => r.ReturnBookOnBehalfAsync(5, 9, 1, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task ReturnBookOnBehalf_WhenNoActiveLoan_Returns404()
+    {
+        SetAuthenticatedUser(1, "Librarian");
+        _repo.Setup(r => r.ReturnBookOnBehalfAsync(5, 9, 1, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<BorrowedBook, Error>.Err(
+                Error.New("No active borrow record found", ErrorKind.NotFound)));
+
+        var actionResult = await _controller.ReturnBookOnBehalf(5, 9, CancellationToken.None);
+
+        var obj = Assert.IsType<ObjectResult>(actionResult);
+        Assert.Equal(StatusCodes.Status404NotFound, obj.StatusCode);
+    }
+
+    [Fact]
+    public async Task ReturnBookOnBehalf_WithInvalidIds_Returns400WithoutCallingRepository()
+    {
+        SetAuthenticatedUser(1, "Librarian");
+
+        var actionResult = await _controller.ReturnBookOnBehalf(0, -1, CancellationToken.None);
+
+        var obj = Assert.IsAssignableFrom<ObjectResult>(actionResult);
+        Assert.Equal(StatusCodes.Status400BadRequest, obj.StatusCode);
+        _repo.Verify(
+            r => r.ReturnBookOnBehalfAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public void ReturnBookOnBehalf_IsRestrictedToLibrarians()
+    {
+        var method = typeof(BooksController).GetMethod(nameof(BooksController.ReturnBookOnBehalf))!;
+        var authorize = method.GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), inherit: true)
+            .Cast<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>()
+            .Single();
+
+        Assert.Equal("Librarian", authorize.Roles);
+    }
+
+    [Fact]
     public async Task GetOverdueBooks_ReturnsOverdueItems()
     {
         SetAuthenticatedUser(1, "Librarian");

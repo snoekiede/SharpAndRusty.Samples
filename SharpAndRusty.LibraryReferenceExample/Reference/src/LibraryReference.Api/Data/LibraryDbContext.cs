@@ -151,6 +151,15 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
             entity.Property(bb => bb.ReturnedAt)
                 .HasColumnName("returned_at");
 
+            entity.Property(bb => bb.ReturnedByUserId)
+                .HasColumnName("returned_by_user_id");
+
+            // Audit link only: restrict so the recording user's row can never be hard-deleted from under the loan history.
+            entity.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(bb => bb.ReturnedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
             entity.HasOne(bb => bb.Book)
                 .WithMany(b => b.BorrowRecords)
                 .HasForeignKey(bb => bb.BookId)

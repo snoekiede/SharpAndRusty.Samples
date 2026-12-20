@@ -98,7 +98,10 @@ public sealed class UsersController(IUserService userService) : ControllerBase
             _ => Task.FromResult(actingIdResult.ToActionResult()));
     }
 
-    /// <summary>Soft-delete a user or librarian (Librarian only; cannot delete self, and at least one librarian must remain).</summary>
+    /// <summary>
+    /// Soft-delete a user or librarian (Librarian only; cannot delete self, at least one librarian must remain, and
+    /// a user with outstanding loans is rejected with 409 until each loan is returned).
+    /// </summary>
     [HttpDelete("{id:int}")]
     [Authorize(Roles = "Librarian")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

@@ -45,6 +45,12 @@ JWTs are stateless and live for 12 hours, so the API revalidates the account on 
 
 Trade-offs: this costs one indexed primary-key lookup per request, and a change takes effect immediately. Alternatives are a security stamp / token version claim, or short-lived access tokens with refresh-token revocation. A short-lived cache in front of the lookup would reduce load at the cost of a small revocation delay.
 
+## Deleting readers and orphaned loans
+
+A reader with outstanding loans cannot be deleted: `DELETE /users/{id}` returns `409 Conflict` until every borrowed book has been returned. Returns are never blocked by the reader's account state, and a librarian can record one on the reader's behalf with `POST /books/{bookId}/return-for/{userId}` (Librarian role). The loan stores who recorded the return in `borrowed_books.returned_by_user_id` (the reader for a self-return, the librarian otherwise), and the librarian action is also written to the log with an `AUDIT:` prefix.
+
+The delete check and the borrow operation are serialised with row locks. Locks are always taken in the order book, then user: borrow locks the book `FOR UPDATE` and the user `FOR SHARE`, delete locks the user `FOR UPDATE` before counting active loans, and returns lock the book `FOR UPDATE`. A new loan therefore cannot slip in while a delete is in progress, and a borrow that starts after the delete commits no longer finds the user.
+
 ## Running with .NET Aspire
 
 Prerequisites: **.NET 10 SDK**, **Docker Desktop** (for PostgreSQL), and **Node.js 22+**.

@@ -89,6 +89,19 @@ public sealed class UsersControllerTests
     }
 
     [Fact]
+    public async Task DeleteUser_WhenUserHasOutstandingLoans_Returns409Conflict()
+    {
+        _repo.Setup(r => r.SoftDeleteUserAsync(3, 1, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<Option<int>, Error>.Err(
+                Error.New("Cannot delete a user with 1 outstanding loan(s); record the return of each borrowed book first", ErrorKind.AlreadyExists)));
+
+        var result = await _controller.DeleteUser(3, CancellationToken.None);
+
+        var obj = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(StatusCodes.Status409Conflict, obj.StatusCode);
+    }
+
+    [Fact]
     public async Task DeactivateAndActivateUser_ReturnsUpdatedUser()
     {
         var now = DateTimeOffset.UtcNow;
