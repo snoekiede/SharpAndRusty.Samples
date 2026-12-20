@@ -56,7 +56,7 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
             _ => Task.FromResult(validation.ToActionResult()));
     }
 
-    /// <summary>Sign in with email and password (verified against RSA-encrypted credentials).</summary>
+    /// <summary>Sign in with email and password (verified against a salted password hash).</summary>
     [HttpPost("login")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]

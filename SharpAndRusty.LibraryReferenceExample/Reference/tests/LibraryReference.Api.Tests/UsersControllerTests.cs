@@ -4,9 +4,9 @@ using LibraryReference.Api.Contracts;
 using LibraryReference.Api.Controllers;
 using LibraryReference.Api.Data.Entities;
 using LibraryReference.Api.Data.Repositories;
-using LibraryReference.Api.Security;
 using LibraryReference.Api.Services;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -16,12 +16,12 @@ namespace LibraryReference.Api.Tests;
 public sealed class UsersControllerTests
 {
     private readonly Mock<ILibraryRepository> _repo = new();
-    private readonly Mock<IRsaPasswordCipher> _cipher = new();
+    private readonly Mock<IPasswordHasher<User>> _hasher = new();
     private readonly UsersController _controller;
 
     public UsersControllerTests()
     {
-        var service = new UserService(_repo.Object, _cipher.Object, NullLogger<UserService>.Instance);
+        var service = new UserService(_repo.Object, _hasher.Object, NullLogger<UserService>.Instance);
         _controller = new UsersController(service);
 
         var identity = new ClaimsIdentity(
@@ -37,11 +37,11 @@ public sealed class UsersControllerTests
     }
 
     [Fact]
-    public async Task CreateLibrarian_EncryptsPasswordAndReturns201()
+    public async Task CreateLibrarian_HashesPasswordAndReturns201()
     {
         var now = DateTimeOffset.UtcNow;
-        _cipher.Setup(c => c.Encrypt("Secret123")).Returns("RSA_ENC");
-        _repo.Setup(r => r.CreateUserAsync("Lib Two", "lib2@example.com", "RSA_ENC", UserRole.Librarian, It.IsAny<CancellationToken>()))
+        _hasher.Setup(h => h.HashPassword(It.IsAny<User>(), "Secret123")).Returns("HASHED");
+        _repo.Setup(r => r.CreateUserAsync("Lib Two", "lib2@example.com", "HASHED", UserRole.Librarian, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result<User, Error>.Ok(new User
             {
                 Id = 2,

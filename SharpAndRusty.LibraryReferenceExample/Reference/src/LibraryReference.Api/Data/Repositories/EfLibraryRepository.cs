@@ -179,7 +179,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext) : ILibraryRe
     public async Task<Result<User, Error>> CreateInitialLibrarianAsync(
         string fullName,
         string email,
-        string encryptedPassword,
+        string passwordHash,
         CancellationToken ct = default)
     {
         var strategy = dbContext.Database.CreateExecutionStrategy();
@@ -203,7 +203,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext) : ILibraryRe
             {
                 FullName = fullName,
                 Email = email.ToLowerInvariant(),
-                EncryptedPassword = encryptedPassword,
+                PasswordHash = passwordHash,
                 Role = UserRole.Librarian,
                 IsActive = true,
                 CreatedAt = now,
@@ -265,7 +265,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext) : ILibraryRe
     public async Task<Result<User, Error>> CreateUserAsync(
         string fullName,
         string email,
-        string encryptedPassword,
+        string passwordHash,
         UserRole role,
         CancellationToken ct = default)
     {
@@ -274,7 +274,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext) : ILibraryRe
         {
             FullName = fullName,
             Email = email.Trim().ToLowerInvariant(),
-            EncryptedPassword = encryptedPassword,
+            PasswordHash = passwordHash,
             Role = role,
             IsActive = true,
             CreatedAt = now,
@@ -315,6 +315,33 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext) : ILibraryRe
         return saveResult
             .Map(_ => (Option<User>)new Option<User>.Some(user))
             .MapError(err => DbErrorMapper.ToDomainError(err, $"Unable to update user {id}"));
+    }
+
+    public async Task<Result<Option<User>, Error>> UpdateUserPasswordHashAsync(int id, string passwordHash, CancellationToken ct = default)
+    {
+        var findResult = await dbContext.ExecuteSafeAsync(
+            (ctx, token) => ctx.Users
+                .Where(u => u.Id == id && u.DeletedAt == null)
+                .SingleOrNoneAsync(token),
+            ct);
+
+        if (findResult.TryGetError(out var findErr))
+        {
+            return Result<Option<User>, Error>.Err(DbErrorMapper.ToDomainError(findErr, $"Unable to find user {id} for password update"));
+        }
+
+        if (findResult.UnwrapOr(new Option<User>.None()) is not Option<User>.Some(var user))
+        {
+            return Result<Option<User>, Error>.Ok(new Option<User>.None());
+        }
+
+        user.PasswordHash = passwordHash;
+        user.UpdatedAt = DateTimeOffset.UtcNow;
+
+        var saveResult = await dbContext.SaveChangesSafeAsync(ct);
+        return saveResult
+            .Map(_ => (Option<User>)new Option<User>.Some(user))
+            .MapError(err => DbErrorMapper.ToDomainError(err, $"Unable to update password hash for user {id}"));
     }
 
     public async Task<Result<Option<User>, Error>> SetUserActiveStatusAsync(

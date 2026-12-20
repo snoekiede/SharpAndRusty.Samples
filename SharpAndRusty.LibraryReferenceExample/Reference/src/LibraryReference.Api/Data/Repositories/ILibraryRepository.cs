@@ -59,12 +59,13 @@ public interface ILibraryRepository
 
     // Auth & Users
     Task<Result<bool, Error>> HasAnyLibrarianAsync(CancellationToken ct = default);
-    Task<Result<User, Error>> CreateInitialLibrarianAsync(string fullName, string email, string encryptedPassword, CancellationToken ct = default);
+    Task<Result<User, Error>> CreateInitialLibrarianAsync(string fullName, string email, string passwordHash, CancellationToken ct = default);
     Task<Result<IReadOnlyList<User>, Error>> ListUsersAsync(CancellationToken ct = default);
     Task<Result<Option<User>, Error>> FindUserByIdAsync(int id, CancellationToken ct = default);
     Task<Result<Option<User>, Error>> FindUserByEmailAsync(string email, CancellationToken ct = default);
-    Task<Result<User, Error>> CreateUserAsync(string fullName, string email, string encryptedPassword, UserRole role, CancellationToken ct = default);
+    Task<Result<User, Error>> CreateUserAsync(string fullName, string email, string passwordHash, UserRole role, CancellationToken ct = default);
     Task<Result<Option<User>, Error>> UpdateUserAsync(int id, string fullName, string email, CancellationToken ct = default);
+    Task<Result<Option<User>, Error>> UpdateUserPasswordHashAsync(int id, string passwordHash, CancellationToken ct = default);
     Task<Result<Option<User>, Error>> SetUserActiveStatusAsync(int targetUserId, int actingUserId, bool isActive, CancellationToken ct = default);
     Task<Result<Option<int>, Error>> SoftDeleteUserAsync(int targetUserId, int actingUserId, CancellationToken ct = default);
 

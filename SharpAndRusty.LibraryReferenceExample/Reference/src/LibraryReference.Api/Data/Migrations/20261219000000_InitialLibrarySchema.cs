@@ -40,7 +40,7 @@ public partial class InitialLibrarySchema : Migration
                     .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
                 full_name = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: false),
                 email = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: false),
-                encrypted_password = table.Column<string>(type: "text", nullable: false),
+                password_hash = table.Column<string>(type: "text", nullable: false),
                 role = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false, defaultValue: "Reader"),
                 is_active = table.Column<bool>(type: "boolean", nullable: false, defaultValue: true),
                 created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, defaultValueSql: "CURRENT_TIMESTAMP"),

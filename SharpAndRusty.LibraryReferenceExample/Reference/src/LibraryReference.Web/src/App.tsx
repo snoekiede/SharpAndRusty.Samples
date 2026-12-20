@@ -454,7 +454,7 @@ export default function App() {
           <h2>Initial Librarian Setup</h2>
           <p className="muted">
             No librarian exists yet. Create the first Librarian account to initialize
-            the library. Passwords are encrypted with RSA.
+            the library. Passwords are stored as salted hashes.
           </p>
           <form onSubmit={handleInitialSetup} className="form">
             <label>

@@ -200,10 +200,10 @@ partial class InitialLibrarySchema
                 .HasColumnType("character varying(255)")
                 .HasColumnName("email");
 
-            b.Property<string>("EncryptedPassword")
+            b.Property<string>("PasswordHash")
                 .IsRequired()
                 .HasColumnType("text")
-                .HasColumnName("encrypted_password");
+                .HasColumnName("password_hash");
 
             b.Property<string>("FullName")
                 .IsRequired()

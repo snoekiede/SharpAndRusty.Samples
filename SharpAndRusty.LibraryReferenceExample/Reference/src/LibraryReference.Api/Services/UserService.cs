@@ -3,8 +3,8 @@ using Esox.SharpAndRusty.Types;
 using LibraryReference.Api.Contracts;
 using LibraryReference.Api.Data.Entities;
 using LibraryReference.Api.Data.Repositories;
-using LibraryReference.Api.Security;
 using LibraryReference.Api.Validation;
+using Microsoft.AspNetCore.Identity;
 
 namespace LibraryReference.Api.Services;
 
@@ -13,7 +13,7 @@ namespace LibraryReference.Api.Services;
 /// </summary>
 public sealed class UserService(
     ILibraryRepository repository,
-    IRsaPasswordCipher passwordCipher,
+    IPasswordHasher<User> passwordHasher,
     ILogger<UserService> logger) : IUserService
 {
     public async Task<Result<IReadOnlyList<UserResponse>, Error>> ListUsersAsync(CancellationToken ct = default)
@@ -46,8 +46,8 @@ public sealed class UserService(
         string password,
         CancellationToken ct = default)
     {
-        var encrypted = passwordCipher.Encrypt(password);
-        var result = await repository.CreateUserAsync(fullName, email, encrypted, UserRole.Librarian, ct);
+        var passwordHash = passwordHasher.HashPassword(new User { FullName = fullName, Email = email }, password);
+        var result = await repository.CreateUserAsync(fullName, email, passwordHash, UserRole.Librarian, ct);
         return result
             .Inspect(user => logger.LogInformation("Librarian created: {UserId} ({Email})", user.Id, user.Email))
             .InspectErr(err => logger.LogWarning("Unable to create librarian: {Error}", err.GetFullMessage()))

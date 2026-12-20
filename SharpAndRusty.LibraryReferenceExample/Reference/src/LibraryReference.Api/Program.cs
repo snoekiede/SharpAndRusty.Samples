@@ -2,10 +2,12 @@ using System.Reflection;
 using System.Text;
 using Esox.SharpAndRusty.AspNetCore;
 using LibraryReference.Api.Data;
+using LibraryReference.Api.Data.Entities;
 using LibraryReference.Api.Data.Repositories;
 using LibraryReference.Api.Security;
 using LibraryReference.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
@@ -27,8 +29,8 @@ builder.Services.AddControllers()
         options.SuppressModelStateInvalidFilter = true;
     });
 
-// Security: RSA password encryption + JWT Bearer authentication
-builder.Services.AddSingleton<IRsaPasswordCipher, RsaPasswordCipher>();
+// Security: one-way password hashing (Identity's PasswordHasher, without the full Identity stack) + JWT Bearer authentication
+builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddSingleton<IJwtTokenService, JwtTokenService>();
 
 var jwtSigningKey = builder.Configuration["Jwt:SigningKey"] ?? JwtTokenService.DefaultDevSigningKey;

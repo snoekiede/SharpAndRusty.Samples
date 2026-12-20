@@ -7,9 +7,8 @@ using LibraryReference.Api.Data.Repositories;
 using LibraryReference.Api.Security;
 using LibraryReference.Api.Services;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
@@ -18,13 +17,13 @@ namespace LibraryReference.Api.Tests;
 public sealed class AuthControllerTests
 {
     private readonly Mock<ILibraryRepository> _repo = new();
-    private readonly Mock<IRsaPasswordCipher> _cipher = new();
+    private readonly Mock<IPasswordHasher<User>> _hasher = new();
     private readonly Mock<IJwtTokenService> _jwt = new();
     private readonly AuthController _controller;
 
     public AuthControllerTests()
     {
-        var service = new AuthService(_repo.Object, _cipher.Object, _jwt.Object, NullLogger<AuthService>.Instance);
+        var service = new AuthService(_repo.Object, _hasher.Object, _jwt.Object, NullLogger<AuthService>.Instance);
         _controller = new AuthController(service);
     }
 
@@ -42,17 +41,17 @@ public sealed class AuthControllerTests
     }
 
     [Fact]
-    public async Task SetupInitialLibrarian_EncryptsPasswordWithRsaAndReturns201()
+    public async Task SetupInitialLibrarian_HashesPasswordAndReturns201()
     {
         var now = DateTimeOffset.UtcNow;
-        _cipher.Setup(c => c.Encrypt("Secret123")).Returns("RSA_CIPHERTEXT");
-        _repo.Setup(r => r.CreateInitialLibrarianAsync("Ada Lovelace", "ada@library.local", "RSA_CIPHERTEXT", It.IsAny<CancellationToken>()))
+        _hasher.Setup(h => h.HashPassword(It.IsAny<User>(), "Secret123")).Returns("HASHED");
+        _repo.Setup(r => r.CreateInitialLibrarianAsync("Ada Lovelace", "ada@library.local", "HASHED", It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result<User, Error>.Ok(new User
             {
                 Id = 1,
                 FullName = "Ada Lovelace",
                 Email = "ada@library.local",
-                EncryptedPassword = "RSA_CIPHERTEXT",
+                PasswordHash = "HASHED",
                 Role = UserRole.Librarian,
                 IsActive = true,
                 CreatedAt = now,
@@ -68,7 +67,7 @@ public sealed class AuthControllerTests
         var auth = Assert.IsType<AuthResponse>(created.Value);
         Assert.Equal("jwt-token", auth.Token);
         Assert.Equal("Librarian", auth.User.Role);
-        _cipher.Verify(c => c.Encrypt("Secret123"), Times.Once);
+        _hasher.Verify(h => h.HashPassword(It.IsAny<User>(), "Secret123"), Times.Once);
     }
 
     [Fact]
@@ -87,7 +86,7 @@ public sealed class AuthControllerTests
     }
 
     [Fact]
-    public async Task Login_WithValidRsaPassword_ReturnsOkWithToken()
+    public async Task Login_WithValidPassword_ReturnsOkWithToken()
     {
         var now = DateTimeOffset.UtcNow;
         var user = new User
@@ -95,7 +94,7 @@ public sealed class AuthControllerTests
             Id = 5,
             FullName = "Reader One",
             Email = "reader@example.com",
-            EncryptedPassword = "RSA_CIPHERTEXT",
+            PasswordHash = "HASHED",
             Role = UserRole.Reader,
             IsActive = true,
             CreatedAt = now,
@@ -104,7 +103,7 @@ public sealed class AuthControllerTests
 
         _repo.Setup(r => r.FindUserByEmailAsync("reader@example.com", It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result<Option<User>, Error>.Ok(new Option<User>.Some(user)));
-        _cipher.Setup(c => c.Verify("Secret123", "RSA_CIPHERTEXT")).Returns(true);
+        _hasher.Setup(h => h.VerifyHashedPassword(user, "HASHED", "Secret123")).Returns(PasswordVerificationResult.Success);
         _jwt.Setup(j => j.GenerateToken(user)).Returns("reader-jwt");
 
         var result = await _controller.Login(new LoginRequest("reader@example.com", "Secret123"), CancellationToken.None);
@@ -117,10 +116,10 @@ public sealed class AuthControllerTests
     [Fact]
     public async Task Login_WithWrongPassword_Returns401Unauthorized()
     {
-        var user = new User { Id = 5, Email = "reader@example.com", EncryptedPassword = "RSA_CIPHERTEXT", IsActive = true };
+        var user = new User { Id = 5, Email = "reader@example.com", PasswordHash = "HASHED", IsActive = true };
         _repo.Setup(r => r.FindUserByEmailAsync("reader@example.com", It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result<Option<User>, Error>.Ok(new Option<User>.Some(user)));
-        _cipher.Setup(c => c.Verify("WrongPass", "RSA_CIPHERTEXT")).Returns(false);
+        _hasher.Setup(h => h.VerifyHashedPassword(user, "HASHED", "WrongPass")).Returns(PasswordVerificationResult.Failed);
 
         var result = await _controller.Login(new LoginRequest("reader@example.com", "WrongPass"), CancellationToken.None);
 
@@ -130,10 +129,10 @@ public sealed class AuthControllerTests
     [Fact]
     public async Task Login_WhenUserDeactivated_Returns403Forbidden()
     {
-        var user = new User { Id = 5, Email = "reader@example.com", EncryptedPassword = "RSA_CIPHERTEXT", IsActive = false };
+        var user = new User { Id = 5, Email = "reader@example.com", PasswordHash = "HASHED", IsActive = false };
         _repo.Setup(r => r.FindUserByEmailAsync("reader@example.com", It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result<Option<User>, Error>.Ok(new Option<User>.Some(user)));
-        _cipher.Setup(c => c.Verify("Secret123", "RSA_CIPHERTEXT")).Returns(true);
+        _hasher.Setup(h => h.VerifyHashedPassword(user, "HASHED", "Secret123")).Returns(PasswordVerificationResult.Success);
 
         var result = await _controller.Login(new LoginRequest("reader@example.com", "Secret123"), CancellationToken.None);
 
@@ -142,26 +141,63 @@ public sealed class AuthControllerTests
     }
 
     [Fact]
-    public void RsaPasswordCipher_RoundTripsAndRejectsWrongPassword()
+    public async Task Login_WithUnknownEmail_Returns401Unauthorized()
     {
-        var tempDir = Path.Combine(Path.GetTempPath(), $"rsa-test-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(tempDir);
-        try
-        {
-            var config = new ConfigurationBuilder().Build();
-            var env = new Mock<IHostEnvironment>();
-            env.SetupGet(e => e.ContentRootPath).Returns(tempDir);
+        _repo.Setup(r => r.FindUserByEmailAsync("nobody@example.com", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<Option<User>, Error>.Ok(new Option<User>.None()));
 
-            using var cipher = new RsaPasswordCipher(config, env.Object);
-            var encrypted = cipher.Encrypt("MySuperSecret!");
+        var result = await _controller.Login(new LoginRequest("nobody@example.com", "Secret123"), CancellationToken.None);
 
-            Assert.NotEqual("MySuperSecret!", encrypted);
-            Assert.True(cipher.Verify("MySuperSecret!", encrypted));
-            Assert.False(cipher.Verify("WrongPassword!", encrypted));
-        }
-        finally
-        {
-            Directory.Delete(tempDir, recursive: true);
-        }
+        Assert.IsType<UnauthorizedObjectResult>(result);
+        _hasher.Verify(h => h.VerifyHashedPassword(It.IsAny<User>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Login_WhenRehashNeeded_PersistsUpgradedHashAndSucceeds()
+    {
+        var user = new User { Id = 5, Email = "reader@example.com", PasswordHash = "OLD", IsActive = true };
+        _repo.Setup(r => r.FindUserByEmailAsync("reader@example.com", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<Option<User>, Error>.Ok(new Option<User>.Some(user)));
+        _hasher.Setup(h => h.VerifyHashedPassword(user, "OLD", "Secret123")).Returns(PasswordVerificationResult.SuccessRehashNeeded);
+        _hasher.Setup(h => h.HashPassword(user, "Secret123")).Returns("NEW");
+        _repo.Setup(r => r.UpdateUserPasswordHashAsync(5, "NEW", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<Option<User>, Error>.Ok(new Option<User>.Some(user)));
+        _jwt.Setup(j => j.GenerateToken(user)).Returns("reader-jwt");
+
+        var result = await _controller.Login(new LoginRequest("reader@example.com", "Secret123"), CancellationToken.None);
+
+        Assert.IsType<OkObjectResult>(result);
+        _repo.Verify(r => r.UpdateUserPasswordHashAsync(5, "NEW", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Login_WhenRehashPersistenceFails_StillSucceeds()
+    {
+        var user = new User { Id = 5, Email = "reader@example.com", PasswordHash = "OLD", IsActive = true };
+        _repo.Setup(r => r.FindUserByEmailAsync("reader@example.com", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<Option<User>, Error>.Ok(new Option<User>.Some(user)));
+        _hasher.Setup(h => h.VerifyHashedPassword(user, "OLD", "Secret123")).Returns(PasswordVerificationResult.SuccessRehashNeeded);
+        _hasher.Setup(h => h.HashPassword(user, "Secret123")).Returns("NEW");
+        _repo.Setup(r => r.UpdateUserPasswordHashAsync(5, "NEW", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<Option<User>, Error>.Err(Error.New("db down", ErrorKind.Other)));
+        _jwt.Setup(j => j.GenerateToken(user)).Returns("reader-jwt");
+
+        var result = await _controller.Login(new LoginRequest("reader@example.com", "Secret123"), CancellationToken.None);
+
+        Assert.IsType<OkObjectResult>(result);
+    }
+
+    [Fact]
+    public void PasswordHasher_HashesWithoutStoringPlaintextAndRejectsWrongPassword()
+    {
+        var hasher = new PasswordHasher<User>();
+        var user = new User { Email = "reader@example.com" };
+
+        var hash = hasher.HashPassword(user, "MySuperSecret!");
+
+        Assert.NotEqual("MySuperSecret!", hash);
+        Assert.NotEqual(hash, hasher.HashPassword(user, "MySuperSecret!")); // per-hash random salt
+        Assert.Equal(PasswordVerificationResult.Success, hasher.VerifyHashedPassword(user, hash, "MySuperSecret!"));
+        Assert.Equal(PasswordVerificationResult.Failed, hasher.VerifyHashedPassword(user, hash, "WrongPassword!"));
     }
 }

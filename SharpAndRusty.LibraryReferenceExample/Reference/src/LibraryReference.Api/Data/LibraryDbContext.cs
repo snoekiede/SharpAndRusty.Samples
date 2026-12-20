@@ -83,8 +83,8 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
                 .HasMaxLength(255)
                 .IsRequired();
 
-            entity.Property(u => u.EncryptedPassword)
-                .HasColumnName("encrypted_password")
+            entity.Property(u => u.PasswordHash)
+                .HasColumnName("password_hash")
                 .IsRequired();
 
             entity.Property(u => u.Role)
