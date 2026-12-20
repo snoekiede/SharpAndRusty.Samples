@@ -10,7 +10,7 @@ namespace LibraryReference.Api.Data.Repositories;
 /// PostgreSQL + EF Core implementation of <see cref="ILibraryRepository"/> using
 /// <c>Esox.SharpAndRusty.EntityFrameworkCore</c> safe execution and <see cref="Option{T}"/> helpers.
 /// </summary>
-public sealed class EfLibraryRepository(LibraryDbContext dbContext) : ILibraryRepository
+public sealed class EfLibraryRepository(LibraryDbContext dbContext, TimeProvider timeProvider) : ILibraryRepository
 {
     // Transaction-scoped advisory lock guarding every change to the set of active librarians (setup, deactivate,
     // delete). Row locks cannot protect "at least one librarian remains" because the rule spans several rows.
@@ -583,18 +583,19 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext) : ILibraryRe
                 return Result<BorrowedBook, Error>.Err(Error.New("Deactivated users cannot borrow books", ErrorKind.PermissionDenied));
             }
 
+            var now = timeProvider.GetUtcNow();
             var borrowRecord = new BorrowedBook
             {
                 BookId = bookId,
                 UserId = userId,
-                BorrowedAt = DateTimeOffset.UtcNow,
+                BorrowedAt = now,
                 DueDate = dueDate,
                 ReturnedAt = null
             };
 
             dbContext.BorrowedBooks.Add(borrowRecord);
             book.Available = false;
-            book.UpdatedAt = DateTimeOffset.UtcNow;
+            book.UpdatedAt = now;
 
             var saveResult = await dbContext.SaveChangesSafeAsync(ct);
             if (saveResult.TryGetError(out var saveErr))
@@ -664,7 +665,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext) : ILibraryRe
                 return Result<BorrowedBook, Error>.Err(Error.New("No active borrow record found", ErrorKind.NotFound));
             }
 
-            var now = DateTimeOffset.UtcNow;
+            var now = timeProvider.GetUtcNow();
             borrowRecord.ReturnedAt = now;
             borrowRecord.ReturnedByUserId = returnedByUserId;
 
@@ -732,7 +733,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext) : ILibraryRe
 
     public async Task<Result<IReadOnlyList<OverdueBookRow>, Error>> GetOverdueBooksAsync(CancellationToken ct = default)
     {
-        var now = DateTimeOffset.UtcNow;
+        var now = timeProvider.GetUtcNow();
 
         var result = await dbContext.ExecuteSafeAsync<LibraryDbContext, IReadOnlyList<OverdueBookRow>>(
             async (ctx, token) => await ctx.BorrowedBooks
@@ -763,55 +764,91 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext) : ILibraryRe
         string message,
         CancellationToken ct = default)
     {
-        var userExists = await dbContext.ExecuteSafeAsync(
-            (ctx, token) => ctx.Users.AsNoTracking().AnyAsync(u => u.Id == userId && u.DeletedAt == null, token),
-            ct);
-
-        if (userExists.TryGetError(out var userErr))
+        if (bookId is <= 0)
         {
-            return Result<ReminderRow, Error>.Err(DbErrorMapper.ToDomainError(userErr, "Unable to verify recipient user"));
+            return Result<ReminderRow, Error>.Err(Error.New("bookId must be a positive integer", ErrorKind.InvalidInput));
         }
 
-        if (!userExists.UnwrapOr(false))
+        var strategy = dbContext.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
         {
-            return Result<ReminderRow, Error>.Err(Error.New("Recipient user not found", ErrorKind.NotFound));
-        }
+            await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
 
-        var reminder = new Reminder
-        {
-            UserId = userId,
-            BookId = bookId is > 0 ? bookId : null,
-            SentByUserId = sentByUserId,
-            Message = message,
-            CreatedAt = DateTimeOffset.UtcNow
-        };
+            if (bookId is int id)
+            {
+                var bookResult = await dbContext.ExecuteSafeAsync(
+                    (ctx, token) => ctx.Books
+                        .FromSqlInterpolated($"SELECT *, xmin FROM books WHERE id = {id} AND deleted_at IS NULL FOR SHARE")
+                        .AsNoTracking()
+                        .SingleOrNoneAsync(token),
+                    ct);
 
-        dbContext.Reminders.Add(reminder);
+                if (bookResult.TryGetError(out var bookErr))
+                {
+                    return Result<ReminderRow, Error>.Err(DbErrorMapper.ToDomainError(bookErr, "Unable to verify book"));
+                }
 
-        var saveResult = await dbContext.SaveChangesSafeAsync(ct);
-        if (saveResult.TryGetError(out var saveErr))
-        {
-            return Result<ReminderRow, Error>.Err(DbErrorMapper.ToDomainError(saveErr, "Unable to send reminder"));
-        }
+                if (bookResult.UnwrapOr(new Option<Book>.None()) is not Option<Book>.Some)
+                {
+                    return Result<ReminderRow, Error>.Err(Error.New("Book not found", ErrorKind.NotFound));
+                }
+            }
 
-        var loaded = await dbContext.ExecuteSafeAsync(
-            (ctx, token) => ctx.Reminders
-                .AsNoTracking()
-                .Where(r => r.Id == reminder.Id)
-                .Select(r => new ReminderRow(
-                    r.Id,
-                    r.UserId,
-                    r.BookId,
-                    r.Book != null ? r.Book.Title : null,
-                    r.SentByUserId,
-                    r.SentByUser.FullName,
-                    r.Message,
-                    r.CreatedAt,
-                    r.ReadAt))
-                .SingleAsync(token),
-            ct);
+            var userExists = await dbContext.ExecuteSafeAsync(
+                (ctx, token) => ctx.Users.AsNoTracking().AnyAsync(u => u.Id == userId && u.DeletedAt == null, token),
+                ct);
 
-        return loaded.MapError(err => DbErrorMapper.ToDomainError(err, "Unable to load created reminder"));
+            if (userExists.TryGetError(out var userErr))
+            {
+                return Result<ReminderRow, Error>.Err(DbErrorMapper.ToDomainError(userErr, "Unable to verify recipient user"));
+            }
+
+            if (!userExists.UnwrapOr(false))
+            {
+                return Result<ReminderRow, Error>.Err(Error.New("Recipient user not found", ErrorKind.NotFound));
+            }
+
+            var reminder = new Reminder
+            {
+                UserId = userId,
+                BookId = bookId,
+                SentByUserId = sentByUserId,
+                Message = message,
+                CreatedAt = timeProvider.GetUtcNow()
+            };
+
+            dbContext.Reminders.Add(reminder);
+            var saveResult = await dbContext.SaveChangesSafeAsync(ct);
+            if (saveResult.TryGetError(out var saveErr))
+            {
+                return Result<ReminderRow, Error>.Err(DbErrorMapper.ToDomainError(saveErr, "Unable to send reminder"));
+            }
+
+            var loaded = await dbContext.ExecuteSafeAsync(
+                (ctx, token) => ctx.Reminders
+                    .AsNoTracking()
+                    .Where(r => r.Id == reminder.Id)
+                    .Select(r => new ReminderRow(
+                        r.Id,
+                        r.UserId,
+                        r.BookId,
+                        r.Book != null ? r.Book.Title : null,
+                        r.SentByUserId,
+                        r.SentByUser.FullName,
+                        r.Message,
+                        r.CreatedAt,
+                        r.ReadAt))
+                    .SingleAsync(token),
+                ct);
+
+            if (loaded.TryGetError(out var loadErr))
+            {
+                return Result<ReminderRow, Error>.Err(DbErrorMapper.ToDomainError(loadErr, "Unable to load created reminder"));
+            }
+
+            await transaction.CommitAsync(ct);
+            return loaded.MapError(err => DbErrorMapper.ToDomainError(err, "Unable to load created reminder"));
+        });
     }
 
     public async Task<Result<IReadOnlyList<ReminderRow>, Error>> GetRemindersForUserAsync(int userId, CancellationToken ct = default)

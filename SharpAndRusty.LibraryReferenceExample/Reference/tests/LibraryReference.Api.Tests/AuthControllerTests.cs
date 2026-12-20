@@ -183,6 +183,21 @@ public sealed class AuthControllerTests
     }
 
     [Fact]
+    public async Task Login_PreservesWhitespaceWhenVerifyingPassword()
+    {
+        var user = new User { Id = 5, Email = "reader@example.com", PasswordHash = "HASHED", IsActive = true };
+        _repo.Setup(r => r.FindUserByEmailAsync(user.Email, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<Option<User>, Error>.Ok(new Option<User>.Some(user)));
+        _hasher.Setup(h => h.VerifyHashedPassword(user, "HASHED", "  Secret123  ")).Returns(PasswordVerificationResult.Success);
+        _jwt.Setup(j => j.GenerateToken(user)).Returns("jwt");
+
+        var result = await _controller.Login(new LoginRequest(user.Email, "  Secret123  "), CancellationToken.None);
+
+        Assert.IsType<OkObjectResult>(result);
+        _hasher.Verify(h => h.VerifyHashedPassword(user, "HASHED", "  Secret123  "), Times.Once);
+    }
+
+    [Fact]
     public async Task Login_WithWrongPassword_Returns401Unauthorized()
     {
         var user = new User { Id = 5, Email = "reader@example.com", PasswordHash = "HASHED", IsActive = true };

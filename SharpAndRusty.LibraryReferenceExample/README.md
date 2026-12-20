@@ -148,12 +148,14 @@ A user with three invalid fields has to submit the form three times to discover 
 public static Validation<(string FullName, string Email, string Password), Error> ValidateNewAccount(
     string? fullName, string? email, string? password) =>
     ValidationExtensions.Apply(
-        ValidateRequired(fullName, "full name is required"),
+        ValidateColumn(fullName, "full name"),
         ValidateEmail(email),
         ValidatePassword(password),
         static (validName, validEmail, validPassword) => (validName, validEmail, validPassword));
 ```
-All independent fields are validated in one pass, and `validation.ToActionResult()` automatically returns a standardized RFC 7807 `ValidationProblemDetails` (`400 Bad Request`) containing **every** error at once.
+All independent fields are validated in one pass, and `validation.ToActionResult()` automatically returns a standardized RFC 7807 `ValidationProblemDetails` (`400 Bad Request`) containing **every** error at once. Titles, authors, names, and email addresses are limited to 255 Unicode characters after trimming; email addresses are syntax-checked, and optional publication years must be between 1 and 9999 (future years are allowed). Passwords are never trimmed. Optional reminder book IDs must be positive and reference a non-deleted book.
+
+ASP.NET Core rejects missing bodies, malformed JSON, and incompatible JSON types before invoking controllers, returning `application/problem+json` validation details. Application-level validation remains in SharpAndRusty. Loan and overdue calculations use an injected `TimeProvider` (the system clock in production).
 
 ---
 

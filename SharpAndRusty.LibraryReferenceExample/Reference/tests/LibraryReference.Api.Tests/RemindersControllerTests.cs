@@ -56,6 +56,16 @@ public sealed class RemindersControllerTests
     }
 
     [Fact]
+    public async Task SendReminder_WithInvalidBookId_RejectsRequestWithoutCreatingReminder()
+    {
+        var result = await _controller.SendReminder(new SendReminderRequest(2, "message", 0), CancellationToken.None);
+
+        var problem = Assert.IsType<ValidationProblemDetails>(Assert.IsType<BadRequestObjectResult>(result).Value);
+        Assert.Contains(problem.Errors.SelectMany(pair => pair.Value), message => message.Contains("bookId must be a positive integer"));
+        _repo.Verify(r => r.CreateReminderAsync(It.IsAny<int>(), It.IsAny<int?>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task GetMyReminders_ReturnsLoggedInReadersReminders()
     {
         SetUser(2, "Reader");

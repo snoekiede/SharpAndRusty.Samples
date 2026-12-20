@@ -55,7 +55,7 @@ public sealed class PostgresFixture : IAsyncLifetime
     public EfLibraryRepository CreateRepository(out LibraryDbContext context)
     {
         context = CreateContext();
-        return new EfLibraryRepository(context);
+        return new EfLibraryRepository(context, TimeProvider.System);
     }
 
     public async Task ResetAsync()

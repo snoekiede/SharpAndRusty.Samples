@@ -12,7 +12,8 @@ namespace LibraryReference.Api.Services;
 /// </summary>
 public sealed class BookService(
     ILibraryRepository repository,
-    ILogger<BookService> logger) : IBookService
+    ILogger<BookService> logger,
+    TimeProvider timeProvider) : IBookService
 {
     public async Task<Result<IReadOnlyList<BookResponse>, Error>> ListBooksAsync(Option<string> search, CancellationToken ct = default)
     {
@@ -88,7 +89,7 @@ public sealed class BookService(
         CancellationToken ct = default)
     {
         var loanDays = days == 0 ? RequestValidators.DefaultLoanDays : days;
-        var dueDate = DateTimeOffset.UtcNow.AddDays(loanDays);
+        var dueDate = timeProvider.GetUtcNow().AddDays(loanDays);
 
         var borrowed = await repository.BorrowBookAsync(bookId, userId, dueDate, ct);
         return borrowed

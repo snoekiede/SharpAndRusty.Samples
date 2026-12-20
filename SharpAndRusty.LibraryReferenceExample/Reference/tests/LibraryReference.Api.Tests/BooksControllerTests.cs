@@ -19,7 +19,7 @@ public sealed class BooksControllerTests
 
     public BooksControllerTests()
     {
-        var service = new BookService(_repo.Object, NullLogger<BookService>.Instance);
+        var service = new BookService(_repo.Object, NullLogger<BookService>.Instance, TimeProvider.System);
         _controller = new BooksController(service);
         SetAuthenticatedUser(userId: 2, role: "Reader");
     }
@@ -99,6 +99,25 @@ public sealed class BooksControllerTests
         var allMessages = problem.Errors.SelectMany(kvp => kvp.Value).ToList();
         Assert.Contains(allMessages, m => m.Contains("title is required", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(allMessages, m => m.Contains("author is required", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CreateAndUpdateBook_InvalidYearAndLength_ReturnValidationErrors(bool create)
+    {
+        SetAuthenticatedUser(1, "Librarian");
+        var title = new string('x', 256);
+        var result = create
+            ? await _controller.CreateBook(new CreateBookRequest(title, "Author", YearOfPublication: 0), CancellationToken.None)
+            : await _controller.UpdateBook(1, new UpdateBookRequest(title, "Author", YearOfPublication: 0), CancellationToken.None);
+
+        var problem = Assert.IsType<ValidationProblemDetails>(Assert.IsType<BadRequestObjectResult>(result).Value);
+        var messages = problem.Errors.SelectMany(pair => pair.Value).ToArray();
+        Assert.Contains(messages, message => message.Contains("title must be at most 255"));
+        Assert.Contains(messages, message => message.Contains("publication year"));
+        _repo.Verify(r => r.CreateBookAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<int?>(), It.IsAny<CancellationToken>()), Times.Never);
+        _repo.Verify(r => r.UpdateBookAsync(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<int?>(), It.IsAny<uint?>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
