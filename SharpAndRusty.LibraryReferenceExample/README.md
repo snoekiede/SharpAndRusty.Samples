@@ -1,8 +1,8 @@
 # SharpAndRusty.LibraryReferenceExample
 
-A full-stack **.NET 10 + .NET Aspire** reference application demonstrating the **Esox.SharpAndRusty** NuGet ecosystem (`Esox.SharpAndRusty`, `Esox.SharpAndRusty.EntityFrameworkCore`, `Esox.SharpAndRusty.AspNetCore`, and `Esox.SharpAndRusty.Analyzers`) alongside **PostgreSQL**, **EF Core**, **Swagger / OpenAPI**, and a **React + TypeScript** frontend.
+A .NET 10 and .NET Aspire library application demonstrating Esox.SharpAndRusty with PostgreSQL, EF Core, Swagger, and a React and TypeScript frontend. It explores ideas from *Building Production Web APIs with Go* in C#; it is an educational example, not a claim of feature parity or deployment readiness.
 
-Inspired by the architecture and production-hardening progression of *Building Production Web APIs with Go*, this application translates those principles into idiomatic, functional-first C#.
+For prerequisites, first-run steps, secrets, database recovery, and CI commands, see the [application guide](Reference/README.md). Follow a request through the code in the [borrowing walkthrough](Reference/WALKTHROUGH.md).
 
 ---
 
@@ -12,7 +12,7 @@ Inspired by the architecture and production-hardening progression of *Building P
 
 - **Initial Setup & Role-Based Authentication (JWT Bearer)**
   - On first launch against an empty database, the app automatically presents an **Initial Librarian Setup** form (`GET /auth/status`, `POST /auth/setup`).
-  - Users log in with their **email address** and **password (encrypted with 2048-bit RSA OAEP-SHA256)** and have a **full name** and one of two roles: `Librarian` or `Reader`.
+  - Users sign in with email and a password verified against a salted ASP.NET Core Identity `PasswordHasher<User>` hash, and have one of two roles: `Librarian` or `Reader`. Passwords are not reversibly encrypted.
   - **Librarians** can:
     - View and search the catalogue (`GET /books?search=...`)
     - Add and edit books (`POST /books`, `PUT /books/{id}`)
@@ -22,18 +22,19 @@ Inspired by the architecture and production-hardening progression of *Building P
     - Delete librarians or readers — **never themselves**, and **at least one librarian must always remain** (`DELETE /users/{id}`)
     - Activate and deactivate user accounts (`POST /users/{id}/activate`, `POST /users/{id}/deactivate`)
     - View overdue books (`GET /books/overdue`) and send reminder messages to readers (`POST /reminders`)
+    - Record a return for a reader, including a deactivated reader (`POST /books/{bookId}/return-for/{userId}`)
   - **Readers** can:
     - Register an account (`POST /auth/register`) and sign in (`POST /auth/login`)
     - View and search the catalogue (`GET /books?search=...`)
     - Borrow available books (`POST /books/borrow`) and return borrowed books (`POST /books/return`)
     - View their active loans and complete loan history (`GET /books/my-borrowed`, `GET /users/me/history`)
     - See overdue reminder messages immediately upon logging in and mark them as read (`GET /reminders/my`, `POST /reminders/{id}/read`)
-- **Pre-Seeded 500-Book Catalogue**
-  - On startup, `DatabaseInitializer.MigrateDatabaseAsync()` applies EF Core migrations and seeds **500 curated Computer Science and Mathematics books** (250 CS + 250 Math classics) if the `books` table is empty, while leaving `users` empty for the initial librarian sign-up flow.
-- **Production Hardening**
-  - Concurrency-safe borrowing using PostgreSQL transactions, `SELECT * FROM books ... FOR UPDATE` row-level locking, and the partial unique index `idx_one_active_borrow_per_book` (`WHERE returned_at IS NULL`).
-  - Soft deletes (`deleted_at`) on `books` and `users` so borrowing history is preserved, paired with partial unique index `idx_unique_active_user_email` (`WHERE deleted_at IS NULL`) so soft-deleted users' emails can be reused.
-  - Strict separation between EF Core entities (`Data/Entities`) and public API contracts (`Contracts`).
+- **Seed catalogue**
+  - On startup, `DatabaseInitializer.MigrateDatabaseAsync()` applies EF Core migrations and, if the books table is empty, attempts to seed the embedded 500-book computer science and mathematics catalogue. It does not create users; a new database starts with the initial librarian setup flow.
+- **Persistence and API**
+  - Borrowing uses PostgreSQL transactions, book row locks, and the partial unique index `idx_one_active_borrow_per_book` (`WHERE returned_at IS NULL`).
+  - Soft deletes preserve user and book rows; `idx_unique_active_user_email` (`WHERE deleted_at IS NULL`) allows reuse of soft-deleted users' email addresses.
+  - EF Core entities and public contracts are separate.
   - Swagger UI at `/swagger` with JWT Bearer **Authorize** support, plus `/health/live` and `/health/ready` health endpoints.
 
 ### Project Structure
@@ -50,7 +51,7 @@ SharpAndRusty.LibraryReferenceExample/
     │   ├── LibraryReference.Api/              # ASP.NET Core Web API + EF Core + Swagger + SharpAndRusty
     │   └── LibraryReference.Web/              # React + TypeScript + Vite frontend
     └── tests/
-        └── LibraryReference.Api.Tests/        # xUnit unit tests with mocked ILibraryRepository
+        └── LibraryReference.Api.Tests/        # xUnit unit and PostgreSQL integration tests
 ```
 
 ---
@@ -61,23 +62,7 @@ This reference application deliberately replaces common imperative/exception-dri
 
 ### 1. Expected Failures: Exceptions vs. `Result<T, Error>`
 
-**Traditional pattern (exceptions as control flow):**
-```csharp
-public async Task<BookResponse> GetBookByIdAsync(int id, CancellationToken ct)
-{
-    if (id <= 0)
-        throw new ArgumentException("Book ID must be positive");
-
-    var book = await _repo.FindBookByIdAsync(id, ct);
-    if (book == null)
-        throw new KeyNotFoundException("Book not found");
-
-    return BookResponse.FromEntity(book);
-}
-```
-Callers have no compile-time signal about what can fail, and every expected `404` or `409` incurs exception allocation and stack-unwinding overhead.
-
-**SharpAndRusty pattern (`Result<T, Error>` + railway composition):**
+The following is the implementation of `BookService.GetBookByIdAsync` (`Result<T, Error>` composition):
 ```csharp
 public async Task<Result<BookResponse, Error>> GetBookByIdAsync(int id, CancellationToken ct = default)
 {
@@ -87,31 +72,13 @@ public async Task<Result<BookResponse, Error>> GetBookByIdAsync(int id, Cancella
         .MapAsync(BookResponse.FromEntity);
 }
 ```
-`ToResult` creates the not-found error only when the option is empty. Validation and repository errors flow through unchanged, while successful values are mapped to responses. The cancellation token is passed to the repository; the composition steps do not independently check it. Failure is explicit in the return type, categorized with `ErrorKind`, and zero exceptions are thrown for normal domain outcomes.
+`ToResult` creates the not-found error only when the option is empty. Validation and repository errors flow through unchanged, while successful values are mapped to responses. The cancellation token is passed to the repository. This example represents expected errors explicitly; it does not eliminate all exceptions or describe every failure mode.
 
 ---
 
 ### 2. Missing Values & EF Core Queries: `null` vs. `Option<T>` & `ExecuteSafeAsync`
 
-**Traditional pattern (nullable references + manual `try`/`catch`):**
-```csharp
-public async Task<Book?> FindBookByIdAsync(int id, CancellationToken ct)
-{
-    try
-    {
-        return await _dbContext.Books
-            .AsNoTracking()
-            .SingleOrDefaultAsync(b => b.Id == id && b.DeletedAt == null, ct);
-    }
-    catch (DbException ex)
-    {
-        // Easy to forget, inconsistent mapping across repositories
-        throw;
-    }
-}
-```
-
-**SharpAndRusty pattern (`Esox.SharpAndRusty.EntityFrameworkCore`):**
+The repository distinguishes an absent row from a query failure using `Esox.SharpAndRusty.EntityFrameworkCore`:
 ```csharp
 public async Task<Result<Option<Book>, Error>> FindBookByIdAsync(int id, CancellationToken ct = default)
 {
@@ -132,18 +99,7 @@ public async Task<Result<Option<Book>, Error>> FindBookByIdAsync(int id, Cancell
 
 ### 3. Input Validation: Fail-Fast `if` Chains vs. Applicative `Validation<T, Error>`
 
-**Traditional pattern (stops at the first error):**
-```csharp
-if (string.IsNullOrWhiteSpace(request.FullName))
-    return BadRequest(new { error = "full name is required" });
-if (!request.Email.Contains('@'))
-    return BadRequest(new { error = "email must be valid" });
-if (request.Password.Length < 6)
-    return BadRequest(new { error = "password too short" });
-```
-A user with three invalid fields has to submit the form three times to discover all of them.
-
-**SharpAndRusty pattern (`Validation<T, Error>` + `Apply`):**
+`RequestValidators.ValidateNewAccount` combines independent field checks using `Validation<T, Error>` and `Apply`:
 ```csharp
 public static Validation<(string FullName, string Email, string Password), Error> ValidateNewAccount(
     string? fullName, string? email, string? password) =>
@@ -161,13 +117,7 @@ ASP.NET Core rejects missing bodies, malformed JSON, and incompatible JSON types
 
 ### 4. Optional Query Parameters: Nullable Strings vs. `Option<T>` Model Binding
 
-**Traditional pattern:**
-```csharp
-[HttpGet]
-public async Task<IActionResult> ListBooks([FromQuery] string? search, CancellationToken ct)
-```
-
-**SharpAndRusty pattern (`Esox.SharpAndRusty.AspNetCore`):**
+The books controller uses the ASP.NET Core integration for the optional search query:
 ```csharp
 [HttpGet]
 public async Task<IActionResult> ListBooks([FromQuery] Option<string> search, CancellationToken ct)
@@ -182,24 +132,7 @@ public async Task<IActionResult> ListBooks([FromQuery] Option<string> search, Ca
 
 ### 5. HTTP Controllers: Manual Status-Code Branching vs. Automatic `ToActionResult()`
 
-**Traditional pattern:**
-```csharp
-[HttpDelete("{id:int}")]
-public async Task<IActionResult> DeleteBook(int id, CancellationToken ct)
-{
-    try
-    {
-        await _bookService.DeleteBookAsync(id, ct);
-        return NoContent();
-    }
-    catch (ArgumentException ex) { return BadRequest(ex.Message); }
-    catch (KeyNotFoundException ex) { return NotFound(ex.Message); }
-    catch (InvalidOperationException ex) { return Conflict(ex.Message); }
-    catch (Exception) { return StatusCode(500, "Internal server error"); }
-}
-```
-
-**SharpAndRusty pattern:**
+The controller converts the result of a delete operation to an HTTP response:
 ```csharp
 [HttpDelete("{id:int}")]
 [Authorize(Roles = "Librarian")]
@@ -209,7 +142,7 @@ public async Task<IActionResult> DeleteBook(int id, CancellationToken ct)
     return result.ToNoContentResult();
 }
 ```
-`ErrorKind` maps consistently to RFC 7807 `ProblemDetails` across every endpoint (`InvalidInput` -> `400`, `PermissionDenied` -> `403`, `NotFound` -> `404`, `AlreadyExists` -> `409`, `Io` -> `500`), while `UseResultMiddlewareDevelopment()` / `UseResultMiddlewareProduction()` handles any truly unexpected exceptions globally.
+The ASP.NET Core integration maps domain errors to `ProblemDetails`; for example, `NotFound` maps to 404 and `AlreadyExists` to 409. Controllers also handle some cases explicitly: invalid login credentials and an invalid setup secret return 401. Development and production result middleware handle unexpected exceptions.
 
 ---
 
@@ -217,52 +150,21 @@ public async Task<IActionResult> DeleteBook(int id, CancellationToken ct)
 
 With `Esox.SharpAndRusty.Analyzers` configured in `.editorconfig`:
 ```ini
-dotnet_diagnostic.ESOX1001.severity = error   # Result<T, E> must be used
-dotnet_diagnostic.ESOX1002.severity = error   # Option<T> must be used
-dotnet_diagnostic.ESOX1003.severity = error   # Result<T, E> must not be default-initialized
-dotnet_diagnostic.ESOX1004.severity = warning # Prefer Match over throwing Unwrap/Expect
+dotnet_diagnostic.ESOX1001.severity = error
+dotnet_diagnostic.ESOX1002.severity = error
+dotnet_diagnostic.ESOX1003.severity = error
+dotnet_diagnostic.ESOX1004.severity = warning
 ```
-Forgetting to inspect a `Result` or `Option` (even after `await`) fails the build immediately — bringing Rust's `#[must_use]` guarantee to C#.
+The configured analyzers flag supported ignored-result and default-initialization patterns as errors; `ESOX1004` remains a warning. They do not prove that every error is handled correctly.
 
 ---
 
-## Summary of Advantages
+## Trade-offs
 
-| Advantage | Why It Matters in Practice |
-|---|---|
-| **Honest Method Signatures** | Looking at `Task<Result<BookResponse, Error>>` immediately tells you the operation can fail and why — no hidden exception contracts. |
-| **Zero Exception Overhead for Expected Paths** | Missing records (`404`), conflicts (`409`), and validation errors (`400`) flow as lightweight `readonly struct` values instead of throwing exceptions. |
-| **All-at-Once Validation** | `Validation<T, E>` collects every field error in a single round-trip, improving both API ergonomics and frontend UX. |
-| **Uniform RFC 7807 Error Responses** | Every endpoint returns consistent `ProblemDetails` / `ValidationProblemDetails` without hand-written error wrappers. |
-| **Compile-Time Safety (`ESOX1001`–`ESOX1004`)** | Ignored results and default-initialized structs are caught at build time rather than in production. |
-| **Effortless Unit Testing** | Mocking `ILibraryRepository` to return `Result.Ok(...)`, `Result.Err(...)`, `Option.Some(...)`, or `Option.None()` exercises every HTTP status code cleanly without a live database. |
+Explicit results make expected failures visible in signatures, and applicative validation can report independent field errors together. They do not replace exception handling, authorization, database constraints, or integration tests. Transactional code remains imperative where explicit locking, rollback, and commit make the sequence clearer.
 
 ---
 
-## Running the Application
+## Running and testing
 
-Prerequisites: **.NET 10 SDK**, **Docker Desktop** (for PostgreSQL), and **Node.js 22+**.
-
-```bash
-dotnet run --project Reference/src/LibraryReference.AppHost
-```
-
-Aspire starts PostgreSQL, pgAdmin, `LibraryReference.Api` (applying migrations and seeding the 500 CS & Math books), and the React + TypeScript frontend. On first start, open the web app from the Aspire Dashboard to create the initial Librarian account.
-
-Earlier versions may have an outdated schema in the persistent development volume despite EF reporting the initial migration as applied. See [Database migration baseline](Reference/README.md#database-migration-baseline) for the manual recovery procedure and the policy for future migrations. **Recreating the volume destroys its existing data**; back up anything needed first.
-
-## Running Tests
-
-Run unit tests without Docker:
-
-```bash
-dotnet test Reference/LibraryReference.slnx --filter "Category!=Integration"
-```
-
-Run the complete suite (requires Docker for the PostgreSQL Testcontainers integration tests):
-
-```bash
-dotnet test Reference/LibraryReference.slnx
-```
-
-Integration tests use the xUnit trait `Category=Integration`. Container startup and database migration errors fail the tests.
+Follow the [first-run instructions](Reference/README.md#running-with-net-aspire) before starting the AppHost: both Aspire secret parameters must be supplied. The same guide covers [tests and CI](Reference/README.md#running-tests), and [safe development database recovery](Reference/README.md#database-migration-baseline). Recreating the PostgreSQL volume destroys its data.

@@ -1,14 +1,29 @@
 # SharpAndRusty Library Reference Application (.NET + Aspire)
 
-A reference application demonstrating the **Esox.SharpAndRusty** NuGet ecosystem (`Esox.SharpAndRusty`, `Esox.SharpAndRusty.EntityFrameworkCore`, `Esox.SharpAndRusty.AspNetCore`, and `Esox.SharpAndRusty.Analyzers`) in **.NET 10 + .NET Aspire + PostgreSQL**, implementing the same domain, hardening patterns, and API capabilities as *Building Production Web APIs with Go*, plus **Swagger UI** and a **React + TypeScript** frontend.
+An educational .NET 10 library application using Aspire, PostgreSQL, EF Core, Swagger, and React. It explores concepts from *Building Production Web APIs with Go* rather than claiming exact feature parity or production readiness. See the [request walkthrough](WALKTHROUGH.md) for a detailed borrowing trace.
 
 ## Architecture
+
+```mermaid
+flowchart LR
+    Browser[React and TypeScript browser] -->|HTTP and JWT| API[ASP.NET Core API]
+    API --> Services[Application services]
+    Services --> Repo[EF Core repository]
+    Repo --> DB[(PostgreSQL)]
+    Admin[pgAdmin] --> DB
+    Host[Aspire AppHost] -. orchestrates .-> API
+    Host -. orchestrates .-> DB
+    Host -. orchestrates .-> Admin
+    Host -. starts Vite .-> Browser
+```
+
+The AppHost starts a Vite development server; the browser communicates directly with the API. ServiceDefaults configures telemetry, service discovery, resilience for configured HTTP clients, and health endpoints. These defaults are not a substitute for deployment-specific security and operational configuration.
 
 | Go Book Concept | .NET + Aspire + SharpAndRusty Equivalent |
 |---|---|
 | `pgx` + `sqlc` (`db.Querier`) | EF Core + `ILibraryRepository` + `Esox.SharpAndRusty.EntityFrameworkCore` (`SingleOrNoneAsync`, `ExecuteSafeAsync`, `SaveChangesSafeAsync`) |
 | `Goose` database migrations | EF Core migrations applied on startup via `DatabaseInitializer.MigrateDatabaseAsync()` |
-| `SELECT ... FOR UPDATE` + partial unique index `idx_one_active_borrow_per_book` | PostgreSQL transaction + `FromSqlInterpolated("SELECT * FROM books ... FOR UPDATE")` + partial unique index in `LibraryDbContext` |
+| `SELECT ... FOR UPDATE` + partial unique index | PostgreSQL transaction with `SELECT *, xmin FROM books ... FOR UPDATE` and `idx_one_active_borrow_per_book` in `LibraryDbContext` |
 | Soft deletes (`deleted_at`) + partial unique index `idx_unique_active_user_email` | Soft deletes on `books` and `users` + partial unique index `WHERE deleted_at IS NULL`, mapped to `ErrorKind.AlreadyExists` -> `409 Conflict` |
 | Separate DB models & API DTOs | `Data/Entities/*` separate from `Contracts/*` |
 | Validation & error responses | `Validation<T, Error>` (accumulates *all* validation errors into RFC 7807 `ValidationProblemDetails`) + `Result<T, Error>` railway pipelines + `Esox.SharpAndRusty.AspNetCore` |
@@ -23,21 +38,28 @@ A reference application demonstrating the **Esox.SharpAndRusty** NuGet ecosystem
 - `src/LibraryReference.ServiceDefaults` — OpenTelemetry, resilience, service discovery, and health checks
 - `src/LibraryReference.Api` — ASP.NET Core Web API with EF Core migrations, Swagger, and the `Esox.SharpAndRusty` ecosystem
 - `src/LibraryReference.Web` — React + TypeScript + Vite frontend
-- `tests/LibraryReference.Api.Tests` — xUnit unit tests with mocked `ILibraryRepository`, plus concurrency integration tests against a real PostgreSQL container (Testcontainers)
+- `tests/LibraryReference.Api.Tests` — xUnit unit and PostgreSQL Testcontainers integration tests
 
-## Configuring the JWT signing key
+## SharpAndRusty packages
 
-There is no built-in default signing key: the API refuses to start unless `Jwt:SigningKey` (at least 32 characters) is configured. `Jwt:Issuer` and `Jwt:Audience` are optional.
+The API project references these versions directly; the project file is authoritative when updating dependencies:
 
-```bash
-# Aspire (AppHost passes the secret parameter to the API as Jwt__SigningKey)
-dotnet user-secrets set "Parameters:jwt-signing-key" "<random 32+ char value>" --project src/LibraryReference.AppHost
+| Package | Version | Role in this sample |
+| --- | --- | --- |
+| `Esox.SharpAndRusty` | 2.0.1 | `Result`, `Option`, `Validation`, error types, and composition extensions. |
+| `Esox.SharpAndRusty.EntityFrameworkCore` | 2.0.0 | EF Core option-returning queries and safe database execution/save helpers. |
+| `Esox.SharpAndRusty.AspNetCore` | 2.0.0 | Option model binding, result-to-HTTP conversion, and result middleware. |
+| `Esox.SharpAndRusty.Analyzers` | 2.0.0 | Compile-time diagnostics for supported result/option usage patterns. `ESOX1001`–`ESOX1003` are errors and `ESOX1004` is a warning in `.editorconfig`. |
 
-# Running the API on its own
-dotnet user-secrets set "Jwt:SigningKey" "<random 32+ char value>" --project src/LibraryReference.Api
-```
+See the [source-based composition examples](../README.md#old-patterns-vs-sharpandrusty-patterns). Explicit results model expected failures; database exceptions and unexpected failures still need handling.
 
-In production, supply `Jwt__SigningKey` from your secret store (for example Azure Key Vault or an Aspire secret parameter).
+## Passwords and JWT configuration
+
+`AuthService` uses ASP.NET Core Identity's `PasswordHasher<User>` directly, without the full Identity user-management stack. It stores a salted one-way hash in `password_hash`, not an encrypted password. Login verifies the supplied password; `SuccessRehashNeeded` triggers an opportunistic replacement hash. A failed hash update is logged and does not block a valid login. Unknown users take a dummy hashing path; this is not a guarantee of identical response times.
+
+The API requires `Jwt:SigningKey` of at least 32 characters and uses its UTF-8 bytes for HS256 signing. Use a high-entropy random key, not a memorable password. `Jwt:Issuer` and `Jwt:Audience` default to `LibraryReference.Api` and `LibraryReference.Web`; configured values must be nonempty and are used for both issuance and validation. Tokens expire after 12 hours. The signing key has no built-in default; see the [first-run instructions](#running-with-net-aspire) for supplying it without committing it.
+
+The sample frontend stores its token in browser `localStorage`, and the API's frontend CORS policy allows any origin. The local HTTP launch profile does not provide transport encryption. Assess token storage, CORS, HTTPS, key management, and other deployment requirements before adapting this sample for a real deployment.
 
 ## Revoking access for deactivated users
 
@@ -55,28 +77,23 @@ The delete check and the borrow operation are serialised with row locks. Locks a
 
 ## Initial librarian setup and the bootstrap secret
 
-`POST /auth/setup` is anonymous, so outside the Development environment it requires the `X-Setup-Secret` header to match `Setup:BootstrapSecret`. The API refuses to start without that secret when not in Development. An invalid or missing secret returns `401`. The web UI shows a *Setup secret* field on the setup form.
+`GET /auth/status` checks for a non-deleted librarian; `POST /auth/setup` creates the first one and returns a token. Reader registration requires a librarian to exist. Outside Development, the API requires `Setup:BootstrapSecret` at startup. When a secret is configured in any environment, setup must supply it in `X-Setup-Secret`; an invalid or missing value returns 401. Development permits an unconfigured API secret, but the AppHost declares its own required secret parameter. The web setup form sends the provided value.
 
-```bash
-# Aspire (AppHost passes the secret parameter to the API as Setup__BootstrapSecret)
-dotnet user-secrets set "Parameters:setup-bootstrap-secret" "<random value>" --project src/LibraryReference.AppHost
-```
-
-The one-time guarantee is database-backed: setup takes a PostgreSQL transaction-scoped advisory lock and re-checks for an existing librarian inside that lock, so two simultaneous requests cannot both succeed.
+Setup acquires a transaction-scoped PostgreSQL advisory lock and rechecks for an existing librarian inside the transaction. Concurrent setup requests therefore cannot both create the initial librarian. Store the bootstrap secret separately from the signing key and never commit either.
 
 ## Concurrency strategy
 
-PostgreSQL's default isolation level is Read Committed, so a transaction alone does not make a check-then-update sequence safe. Every such operation in `EfLibraryRepository` takes explicit locks, always in the same order: **librarian-set advisory lock → book row → user row**.
+PostgreSQL's default isolation level is Read Committed, so a transaction alone does not make a check-then-update sequence safe. Where multiple locks are needed, `EfLibraryRepository` uses the order **librarian-set advisory lock → book row → user row**; operations acquire only the locks they need. The transaction-scoped advisory lock serializes setup and changes that could remove an active librarian. It is automatically released with the transaction.
 
 | Operation | Protection |
 | --- | --- |
 | `CreateInitialLibrarianAsync` | Advisory lock, then re-check that no librarian exists |
 | `SetUserActiveStatusAsync` (deactivate) | Advisory lock, then user `FOR UPDATE`, so two librarians cannot deactivate each other |
 | `SoftDeleteUserAsync` | Advisory lock, then user `FOR UPDATE`; the last active librarian cannot be removed |
-| `BorrowBookAsync` / `ReturnBookAsync` / `ReturnBookOnBehalfAsync` | Book `FOR UPDATE` (borrow also user `FOR SHARE`), so a loan is returned exactly once |
+| `BorrowBookAsync` / `ReturnBookAsync` / `ReturnBookOnBehalfAsync` | Book `FOR UPDATE` (borrow also user `FOR SHARE`), so competing returns cannot both update the same active loan |
 | `UpdateBookAsync` | Optimistic concurrency on PostgreSQL's `xmin`, exposed as `version` on the book |
 
-Book edits: clients send back the `version` they loaded. A stale version returns `409 Conflict` and nothing is overwritten. Omitting `version` skips the check (last write wins), and the book row is locked either way.
+For edits, `Book.Version` is mapped with `IsRowVersion()` to PostgreSQL's system `xmin` concurrency token. When supplied, a stale client `version` results in a 409 and no update. If omitted, EF still uses the version read by the repository to detect a change between its read and save; it does not detect that the client's earlier copy was stale. `UpdateBookAsync` does not explicitly issue `SELECT FOR UPDATE`.
 
 Raw `FromSql` queries on `books` must select `xmin` explicitly (`SELECT *, xmin ...`) because `SELECT *` does not return PostgreSQL system columns.
 
@@ -84,20 +101,42 @@ A loan's `BorrowedAt`, its book's `UpdatedAt`, and its due date use one clock re
 
 ### Why `Book.Available` exists
 
-Availability is also derivable from the loan table (`!book.BorrowedBooks.Any(l => l.ReturnedAt == null)`), and the partial unique index `idx_one_active_borrow_per_book` is the real guarantee that a book has at most one active loan. `Book.Available` is a deliberately denormalised flag kept so listing and filtering books needs no join. It is only written while the book row is locked, and integration tests verify that it stays consistent with the loan records through borrow, return and reader deletion.
+Availability is also derivable from the loan table (`!book.BorrowRecords.Any(l => l.ReturnedAt == null)`). `Book.Available` is deliberately denormalised so catalogue reads can use the book row without joining loans. Borrow and return update it while holding the book lock; creation initializes it to true. The partial unique index `idx_one_active_borrow_per_book` enforces at most one unreturned loan independently of the flag. `idx_unique_active_user_email` similarly enforces unique email values for non-deleted users; deactivation alone does not free an email. Both application transactions and database constraints matter: direct writes that bypass the repository can leave the flag inconsistent.
 
 ## Running with .NET Aspire
 
-Prerequisites: **.NET 10 SDK**, **Docker Desktop** (for PostgreSQL), and **Node.js 22+**.
+Prerequisites: Git, the .NET 10 SDK, Node.js 22.12 or later in the Node 22 release line, npm, and a running Docker daemon. Container images and package restores require network access. The commands below use Bash; start in the directory where you want the clone:
 
 ```bash
-dotnet run --project src/LibraryReference.AppHost
+git clone https://github.com/snoekiede/SharpAndRusty.Samples.git
+cd SharpAndRusty.Samples/SharpAndRusty.LibraryReferenceExample/Reference
+dotnet restore LibraryReference.slnx
+(cd src/LibraryReference.Web && npm ci)
 ```
 
-Aspire will:
-1. Start a PostgreSQL container (with persistent volume) and pgAdmin
-2. Start `LibraryReference.Api`, which applies EF Core migrations and exposes Swagger UI (with JWT Bearer Authorize) at `/swagger`
-3. Start the React + TypeScript frontend (`LibraryReference.Web`) wired to the API — on first start with an empty database, the **Initial Librarian Setup** form appears automatically.
+Generate two independent, high-entropy secrets using a trusted secret manager: a signing key of at least 32 characters and a bootstrap secret. Do not commit them, paste them into tracked configuration files, or reuse example values. The AppHost defines two secret parameters and passes them to the API as `Jwt__SigningKey` and `Setup__BootstrapSecret`. The AppHost project does **not** declare a user-secrets ID, so `dotnet user-secrets set --project src/LibraryReference.AppHost` is not configured in a fresh clone. Either supply the values via Aspire's dashboard prompts or use process environment variables. For example, in Bash (input is hidden):
+
+```bash
+read -rs -p 'JWT signing key: ' jwt_key; echo
+read -rs -p 'Bootstrap secret: ' bootstrap_secret; echo
+env "Parameters__jwt-signing-key=$jwt_key" "Parameters__setup-bootstrap-secret=$bootstrap_secret" dotnet run --project src/LibraryReference.AppHost --launch-profile http
+unset jwt_key bootstrap_secret
+```
+
+On Windows PowerShell, from the same `Reference` directory, use the following instead (the environment values exist in the current process until removed):
+
+```powershell
+${env:Parameters__jwt-signing-key} = [System.Net.NetworkCredential]::new('', (Read-Host 'JWT signing key' -AsSecureString)).Password
+${env:Parameters__setup-bootstrap-secret} = [System.Net.NetworkCredential]::new('', (Read-Host 'Bootstrap secret' -AsSecureString)).Password
+try { dotnet run --project src/LibraryReference.AppHost --launch-profile http }
+finally { Remove-Item Env:Parameters__jwt-signing-key, Env:Parameters__setup-bootstrap-secret }
+```
+
+Environment variables can be visible to local processes or diagnostics; use the dashboard or an appropriate secret store when that exposure is unsuitable. The `http` launch profile is for local development. Open the Aspire dashboard URL printed by the AppHost, then open the web endpoint listed for `web`. Complete the initial librarian form using the same bootstrap secret. Afterwards, sign in, register a reader, and use the catalogue. The API's `/swagger` endpoint is available from the `api` resource link.
+
+For the API started independently, configure its `ConnectionStrings:librarydb` PostgreSQL connection string as well as `Jwt:SigningKey` (and `Setup:BootstrapSecret` outside Development). Unlike the AppHost, the API project has a user-secrets ID. Use `dotnet user-secrets set --project src/LibraryReference.Api` with the appropriate configuration key, or provide `ConnectionStrings__librarydb`, `Jwt__SigningKey`, and `Setup__BootstrapSecret` through a secure environment or secret provider. Do not commit connection strings or credentials. The frontend defaults to `http://localhost:5200` when `VITE_API_BASE_URL` is unset; Aspire supplies the API endpoint automatically.
+
+Aspire starts PostgreSQL with a persistent volume, pgAdmin, the API, and the Vite frontend. The API applies pending migrations at startup. If the books table is empty, it attempts to load the embedded 500-book catalogue; a seed-loading failure is logged and skips seeding.
 
 ## Database migration baseline
 
@@ -135,7 +174,9 @@ Run the complete suite, including PostgreSQL integration tests:
 dotnet test LibraryReference.slnx
 ```
 
-Integration tests have the xUnit trait `Category=Integration` and use Testcontainers with PostgreSQL. Docker must be running; container startup and migration failures fail the tests rather than silently skipping assertions.
+Integration tests have the xUnit trait `Category=Integration` and use disposable Testcontainers PostgreSQL instances. Docker must be running; container startup and migration failures fail the tests rather than silently skipping assertions. The tests reset their own test database, not the Aspire volume.
+
+The [CI workflow](../../.github/workflows/ci.yml) runs on pushes to `main`, pull requests targeting `main`, and manual dispatch. Independent Ubuntu jobs build and test the backend, run PostgreSQL integration tests, and build and test the frontend. The backend and integration jobs upload test results; the backend also uploads coverage. CI checks for a missing coverage report and fails if no integration tests execute.
 
 ## Reproducing CI checks
 
