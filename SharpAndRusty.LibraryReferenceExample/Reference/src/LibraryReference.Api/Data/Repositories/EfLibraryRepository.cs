@@ -67,7 +67,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext, TimeProvider
         int? yearOfPublication,
         CancellationToken ct = default)
     {
-        var now = DateTimeOffset.UtcNow;
+        var now = timeProvider.GetUtcNow();
         var book = new Book
         {
             Title = title,
@@ -123,7 +123,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext, TimeProvider
         book.Author = author;
         book.Description = string.IsNullOrWhiteSpace(description) ? null : description;
         book.YearOfPublication = yearOfPublication is > 0 ? yearOfPublication : null;
-        book.UpdatedAt = DateTimeOffset.UtcNow;
+        book.UpdatedAt = timeProvider.GetUtcNow();
 
         var saveResult = await dbContext.SaveChangesSafeAsync(ct);
         return saveResult
@@ -170,7 +170,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext, TimeProvider
                     Error.New("Cannot delete a book that is currently borrowed", ErrorKind.AlreadyExists));
             }
 
-            book.DeletedAt = DateTimeOffset.UtcNow;
+            book.DeletedAt = timeProvider.GetUtcNow();
 
             var saveResult = await dbContext.SaveChangesSafeAsync(ct);
             if (saveResult.TryGetError(out var saveErr))
@@ -221,7 +221,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext, TimeProvider
                     Error.New("Initial librarian has already been created", ErrorKind.AlreadyExists));
             }
 
-            var now = DateTimeOffset.UtcNow;
+            var now = timeProvider.GetUtcNow();
             var librarian = new User
             {
                 FullName = fullName,
@@ -292,7 +292,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext, TimeProvider
         UserRole role,
         CancellationToken ct = default)
     {
-        var now = DateTimeOffset.UtcNow;
+        var now = timeProvider.GetUtcNow();
         var user = new User
         {
             FullName = fullName,
@@ -332,7 +332,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext, TimeProvider
 
         user.FullName = fullName;
         user.Email = email.Trim().ToLowerInvariant();
-        user.UpdatedAt = DateTimeOffset.UtcNow;
+        user.UpdatedAt = timeProvider.GetUtcNow();
 
         var saveResult = await dbContext.SaveChangesSafeAsync(ct);
         return saveResult
@@ -359,7 +359,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext, TimeProvider
         }
 
         user.PasswordHash = passwordHash;
-        user.UpdatedAt = DateTimeOffset.UtcNow;
+        user.UpdatedAt = timeProvider.GetUtcNow();
 
         var saveResult = await dbContext.SaveChangesSafeAsync(ct);
         return saveResult
@@ -424,7 +424,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext, TimeProvider
             }
 
             user.IsActive = isActive;
-            user.UpdatedAt = DateTimeOffset.UtcNow;
+            user.UpdatedAt = timeProvider.GetUtcNow();
 
             var saveResult = await dbContext.SaveChangesSafeAsync(ct);
             if (saveResult.TryGetError(out var saveErr))
@@ -504,7 +504,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext, TimeProvider
                 }
             }
 
-            user.DeletedAt = DateTimeOffset.UtcNow;
+            user.DeletedAt = timeProvider.GetUtcNow();
             user.IsActive = false;
 
             var saveResult = await dbContext.SaveChangesSafeAsync(ct);
@@ -892,7 +892,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext, TimeProvider
             return Result<Option<ReminderRow>, Error>.Ok(new Option<ReminderRow>.None());
         }
 
-        reminder.ReadAt ??= DateTimeOffset.UtcNow;
+        reminder.ReadAt ??= timeProvider.GetUtcNow();
 
         var saveResult = await dbContext.SaveChangesSafeAsync(ct);
         if (saveResult.TryGetError(out var saveErr))

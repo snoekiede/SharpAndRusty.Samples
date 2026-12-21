@@ -15,6 +15,7 @@ public static class DatabaseInitializer
         using var scope = app.Services.CreateScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<LibraryDbContext>();
         var logger = scope.ServiceProvider.GetRequiredService<ILogger<LibraryDbContext>>();
+        var timeProvider = scope.ServiceProvider.GetRequiredService<TimeProvider>();
 
         var strategy = dbContext.Database.CreateExecutionStrategy();
         await strategy.ExecuteAsync(async () =>
@@ -32,7 +33,7 @@ public static class DatabaseInitializer
                 }
 
                 var items = seedResult.UnwrapOr([]);
-                var now = DateTimeOffset.UtcNow;
+                var now = timeProvider.GetUtcNow();
 
                 var books = items.Select(item => new Book
                 {

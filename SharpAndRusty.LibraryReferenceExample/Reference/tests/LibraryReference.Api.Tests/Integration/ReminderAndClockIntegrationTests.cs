@@ -84,4 +84,112 @@ public sealed class ReminderAndClockIntegrationTests(PostgresFixture postgres) :
         Assert.Single(rows);
         Assert.Equal("Overdue", rows[0].Title);
     }
+
+    [Fact]
+    public async Task BookMutations_UseInjectedClock()
+    {
+        if (!postgres.IsAvailable) return;
+
+        var now = new DateTimeOffset(2020, 1, 2, 12, 0, 0, TimeSpan.Zero);
+        var clock = new Mock<TimeProvider>();
+        clock.Setup(c => c.GetUtcNow()).Returns(() => now);
+        await using var context = postgres.CreateContext();
+        var repository = new EfLibraryRepository(context, clock.Object);
+
+        var created = await repository.CreateBookAsync("Book", "Author", null, null);
+        Assert.True(created.TryGetValue(out var book));
+        Assert.Equal(now, book.CreatedAt);
+        Assert.Equal(now, book.UpdatedAt);
+
+        now = now.AddDays(1);
+        var updated = await repository.UpdateBookAsync(book.Id, "Updated", "Author", null, null, null);
+        Assert.True(updated.TryGetValue(out var updatedBook));
+        Assert.IsType<Option<Book>.Some>(updatedBook);
+        Assert.Equal(now, (await context.Books.AsNoTracking().SingleAsync(b => b.Id == book.Id)).UpdatedAt);
+
+        now = now.AddDays(1);
+        var deleted = await repository.SoftDeleteBookIfNotBorrowedAsync(book.Id);
+        Assert.True(deleted.TryGetValue(out var deletedBook));
+        Assert.IsType<Option<int>.Some>(deletedBook);
+        Assert.Equal(now, (await context.Books.AsNoTracking().SingleAsync(b => b.Id == book.Id)).DeletedAt);
+    }
+
+    [Fact]
+    public async Task UserMutations_UseInjectedClock()
+    {
+        if (!postgres.IsAvailable) return;
+
+        var now = new DateTimeOffset(2020, 1, 2, 12, 0, 0, TimeSpan.Zero);
+        var clock = new Mock<TimeProvider>();
+        clock.Setup(c => c.GetUtcNow()).Returns(() => now);
+        await using var context = postgres.CreateContext();
+        var repository = new EfLibraryRepository(context, clock.Object);
+
+        var initial = await repository.CreateInitialLibrarianAsync("Librarian", "librarian@example.com", "hash");
+        Assert.True(initial.TryGetValue(out var librarian));
+        Assert.Equal(now, librarian.CreatedAt);
+        Assert.Equal(now, librarian.UpdatedAt);
+
+        now = now.AddDays(1);
+        var created = await repository.CreateUserAsync("Reader", "reader@example.com", "hash", UserRole.Reader);
+        Assert.True(created.TryGetValue(out var user));
+        Assert.Equal(now, user.CreatedAt);
+        Assert.Equal(now, user.UpdatedAt);
+
+        now = now.AddDays(1);
+        var updated = await repository.UpdateUserAsync(user.Id, "Updated", "reader@example.com");
+        Assert.True(updated.TryGetValue(out var updatedUser));
+        Assert.IsType<Option<User>.Some>(updatedUser);
+        Assert.Equal(now, (await context.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id)).UpdatedAt);
+
+        now = now.AddDays(1);
+        var password = await repository.UpdateUserPasswordHashAsync(user.Id, "new hash");
+        Assert.True(password.TryGetValue(out var passwordUser));
+        Assert.IsType<Option<User>.Some>(passwordUser);
+        Assert.Equal(now, (await context.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id)).UpdatedAt);
+
+        now = now.AddDays(1);
+        var active = await repository.SetUserActiveStatusAsync(user.Id, librarian.Id, false);
+        Assert.True(active.TryGetValue(out var activeUser));
+        Assert.IsType<Option<User>.Some>(activeUser);
+        Assert.Equal(now, (await context.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id)).UpdatedAt);
+
+        now = now.AddDays(1);
+        var deleted = await repository.SoftDeleteUserAsync(user.Id, librarian.Id);
+        Assert.True(deleted.TryGetValue(out var deletedUser));
+        Assert.IsType<Option<int>.Some>(deletedUser);
+        Assert.Equal(now, (await context.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id)).DeletedAt);
+    }
+
+    [Fact]
+    public async Task MarkReminderRead_UsesInjectedClockOnlyForFirstRead()
+    {
+        if (!postgres.IsAvailable) return;
+
+        var now = new DateTimeOffset(2020, 1, 2, 12, 0, 0, TimeSpan.Zero);
+        var clock = new Mock<TimeProvider>();
+        clock.Setup(c => c.GetUtcNow()).Returns(() => now);
+        await using var context = postgres.CreateContext();
+        var repository = new EfLibraryRepository(context, clock.Object);
+        var createdUser = await repository.CreateUserAsync("Reader", "reader@example.com", "hash", UserRole.Reader);
+        Assert.True(createdUser.TryGetValue(out var user));
+        var created = await repository.CreateReminderAsync(user.Id, null, user.Id, "message");
+        Assert.True(created.TryGetValue(out var reminder));
+        Assert.Equal(now, reminder.CreatedAt);
+        Assert.Null(reminder.ReadAt);
+
+        now = now.AddDays(1);
+        var firstReadAt = now;
+        var first = await repository.MarkReminderReadAsync(reminder.Id, user.Id);
+        Assert.True(first.TryGetValue(out var firstOption));
+        var firstRow = Assert.IsType<Option<ReminderRow>.Some>(firstOption);
+        Assert.Equal(firstReadAt, firstRow.Value.ReadAt);
+
+        now = now.AddDays(1);
+        var second = await repository.MarkReminderReadAsync(reminder.Id, user.Id);
+        Assert.True(second.TryGetValue(out var secondOption));
+        var secondRow = Assert.IsType<Option<ReminderRow>.Some>(secondOption);
+        Assert.Equal(firstReadAt, secondRow.Value.ReadAt);
+        Assert.Equal(firstReadAt, (await context.Reminders.AsNoTracking().SingleAsync(r => r.Id == reminder.Id)).ReadAt);
+    }
 }
