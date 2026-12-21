@@ -19,9 +19,11 @@ sequenceDiagram
     else Valid input
         API->>S: BorrowBookAsync(bookId, userId, days, ct)
         S->>R: BorrowBookAsync(bookId, userId, loanDays, ct)
-        R->>DB: Begin transaction; book FOR UPDATE
+        R->>DB: Begin transaction
+        R->>DB: Lock book FOR UPDATE
         R->>DB: User FOR SHARE
-        R->>DB: Insert loan and update book; save
+        R->>DB: Insert loan and update book
+        R->>DB: Save changes
         alt Success
             R->>DB: Commit
             R-->>S: Ok(BorrowedBook)
