@@ -97,8 +97,16 @@ Aspire will:
 
 ## Running Tests
 
+From the `Reference` directory, run unit tests without Docker:
+
+```bash
+dotnet test LibraryReference.slnx --filter "Category!=Integration"
+```
+
+Run the complete suite, including PostgreSQL integration tests:
+
 ```bash
 dotnet test LibraryReference.slnx
 ```
 
-The concurrency integration tests start a PostgreSQL container, so Docker must be running. If a container cannot be started, those tests return early instead of failing.
+Integration tests have the xUnit trait `Category=Integration` and use Testcontainers with PostgreSQL. Docker must be running; container startup and migration failures fail the tests rather than silently skipping assertions.

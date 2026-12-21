@@ -7,16 +7,15 @@ using Moq;
 namespace LibraryReference.Api.Tests.Integration;
 
 [Collection(PostgresCollection.Name)]
+[Trait("Category", "Integration")]
 public sealed class ReminderAndClockIntegrationTests(PostgresFixture postgres) : IAsyncLifetime
 {
-    public Task InitializeAsync() => postgres.IsAvailable ? postgres.ResetAsync() : Task.CompletedTask;
+    public Task InitializeAsync() => postgres.ResetAsync();
     public Task DisposeAsync() => Task.CompletedTask;
 
     [Fact]
     public async Task CreateReminder_ValidatesReferencedBookAndAllowsNoBook()
     {
-        if (!postgres.IsAvailable) return;
-
         int userId, senderId, bookId, deletedBookId;
         await using (var seed = postgres.CreateContext())
         {
@@ -58,8 +57,6 @@ public sealed class ReminderAndClockIntegrationTests(PostgresFixture postgres) :
     [Fact]
     public async Task GetOverdueBooks_UsesInjectedClockAndStrictBoundary()
     {
-        if (!postgres.IsAvailable) return;
-
         var now = new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero);
         await using (var seed = postgres.CreateContext())
         {
@@ -88,8 +85,6 @@ public sealed class ReminderAndClockIntegrationTests(PostgresFixture postgres) :
     [Fact]
     public async Task BookMutations_UseInjectedClock()
     {
-        if (!postgres.IsAvailable) return;
-
         var now = new DateTimeOffset(2020, 1, 2, 12, 0, 0, TimeSpan.Zero);
         var clock = new Mock<TimeProvider>();
         clock.Setup(c => c.GetUtcNow()).Returns(() => now);
@@ -117,8 +112,6 @@ public sealed class ReminderAndClockIntegrationTests(PostgresFixture postgres) :
     [Fact]
     public async Task UserMutations_UseInjectedClock()
     {
-        if (!postgres.IsAvailable) return;
-
         var now = new DateTimeOffset(2020, 1, 2, 12, 0, 0, TimeSpan.Zero);
         var clock = new Mock<TimeProvider>();
         clock.Setup(c => c.GetUtcNow()).Returns(() => now);
@@ -164,8 +157,6 @@ public sealed class ReminderAndClockIntegrationTests(PostgresFixture postgres) :
     [Fact]
     public async Task MarkReminderRead_UsesInjectedClockOnlyForFirstRead()
     {
-        if (!postgres.IsAvailable) return;
-
         var now = new DateTimeOffset(2020, 1, 2, 12, 0, 0, TimeSpan.Zero);
         var clock = new Mock<TimeProvider>();
         clock.Setup(c => c.GetUtcNow()).Returns(() => now);

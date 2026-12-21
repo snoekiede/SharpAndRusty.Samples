@@ -7,31 +7,34 @@ namespace LibraryReference.Api.Tests.Integration;
 
 /// <summary>
 /// Starts a throwaway PostgreSQL container and applies the real EF migrations.
-/// If Docker is not available, <see cref="IsAvailable"/> is false and tests return early.
 /// </summary>
 public sealed class PostgresFixture : IAsyncLifetime
 {
     private PostgreSqlContainer? _container;
     private string _connectionString = string.Empty;
 
-    public bool IsAvailable { get; private set; }
-
     public async Task InitializeAsync()
     {
+        _container = new PostgreSqlBuilder("postgres:17-alpine").Build();
+        var initialized = false;
         try
         {
-            _container = new PostgreSqlBuilder("postgres:17-alpine").Build();
             await _container.StartAsync();
             _connectionString = _container.GetConnectionString();
 
-            await using var context = CreateContext();
-            await context.Database.MigrateAsync();
-            IsAvailable = true;
+            await using (var context = CreateContext())
+            {
+                await context.Database.MigrateAsync();
+            }
+            initialized = true;
         }
-        catch (Exception ex)
+        finally
         {
-            Console.WriteLine($"Skipping PostgreSQL integration tests: {ex.Message}");
-            IsAvailable = false;
+            if (!initialized)
+            {
+                await _container.DisposeAsync();
+                _container = null;
+            }
         }
     }
 

@@ -249,8 +249,18 @@ dotnet run --project Reference/src/LibraryReference.AppHost
 
 Aspire starts PostgreSQL, pgAdmin, `LibraryReference.Api` (applying migrations and seeding the 500 CS & Math books), and the React + TypeScript frontend. On first start, open the web app from the Aspire Dashboard to create the initial Librarian account.
 
-## Running the Unit Tests
+## Running Tests
+
+Run unit tests without Docker:
+
+```bash
+dotnet test Reference/LibraryReference.slnx --filter "Category!=Integration"
+```
+
+Run the complete suite (requires Docker for the PostgreSQL Testcontainers integration tests):
 
 ```bash
 dotnet test Reference/LibraryReference.slnx
 ```
+
+Integration tests use the xUnit trait `Category=Integration`. Container startup and database migration errors fail the tests.
