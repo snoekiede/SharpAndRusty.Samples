@@ -1,0 +1,146 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  SOLUTION: SharpAndRusty.LibraryReferenceExample/Reference/LibraryReference.slnx
+  TEST_PROJECT: SharpAndRusty.LibraryReferenceExample/Reference/tests/LibraryReference.Api.Tests/LibraryReference.Api.Tests.csproj
+
+jobs:
+  backend:
+    name: Backend build and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', '**/*.props', '**/*.targets', '**/NuGet.Config', '**/nuget.config', '**/global.json') }}
+          restore-keys: ${{ runner.os }}-nuget-
+      - name: Restore and enforce NuGet audit
+        run: dotnet restore "$SOLUTION" --force-evaluate -p:NuGetAudit=true -p:NuGetAuditMode=all -warnaserror:NU1900,NU1901,NU1902,NU1903,NU1904,NU1905
+      - name: List vulnerable NuGet dependencies
+        run: dotnet package list --project "$SOLUTION" --vulnerable --include-transitive --no-restore
+      - name: Build with configured analyzer severities
+        run: dotnet build "$SOLUTION" --configuration Release --no-restore
+      - name: Run unit tests with coverage
+        run: >-
+          dotnet test "$TEST_PROJECT" --configuration Release --no-build --no-restore
+          --filter "Category!=Integration" --collect "XPlat Code Coverage"
+          --logger "trx;LogFileName=unit-tests.trx" --results-directory "${{ runner.temp }}/unit-results"
+      - name: Require coverage report
+        env:
+          RESULTS_DIR: ${{ runner.temp }}/unit-results
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          reports = list(Path(os.environ['RESULTS_DIR']).rglob('coverage.cobertura.xml'))
+          if not reports:
+              raise SystemExit('Coverage report was not generated')
+          for report in reports:
+              if ET.parse(report).getroot().tag != 'coverage':
+                  raise SystemExit(f'Invalid coverage report: {report}')
+          PY
+      - name: Upload unit test results and coverage
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-test-results-and-coverage
+          path: ${{ runner.temp }}/unit-results
+          if-no-files-found: warn
+          retention-days: 14
+
+  integration:
+    name: PostgreSQL integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', '**/*.props', '**/*.targets', '**/NuGet.Config', '**/nuget.config', '**/global.json') }}
+          restore-keys: ${{ runner.os }}-nuget-
+      - name: Check Docker
+        run: docker info
+      - name: Restore
+        run: dotnet restore "$SOLUTION"
+      - name: Build
+        run: dotnet build "$SOLUTION" --configuration Release --no-restore
+      - name: Run PostgreSQL integration tests
+        run: >-
+          dotnet test "$TEST_PROJECT" --configuration Release --no-build --no-restore
+          --filter "Category=Integration" --logger "trx;LogFileName=integration-tests.trx"
+          --results-directory "${{ runner.temp }}/integration-results"
+      - name: Require executed integration tests
+        env:
+          TRX_FILE: ${{ runner.temp }}/integration-results/integration-tests.trx
+        run: |
+          python3 - <<'PY'
+          import os
+          import xml.etree.ElementTree as ET
+
+          root = ET.parse(os.environ['TRX_FILE']).getroot()
+          counters = root.find('.//{*}ResultSummary/{*}Counters')
+          results = root.findall('.//{*}Results/{*}UnitTestResult')
+          if counters is None or int(counters.get('executed', '0')) < 1 or not results:
+              raise SystemExit('No integration tests were executed')
+          print(f"Integration tests executed: {counters.get('executed')}")
+          PY
+      - name: Upload integration test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: postgres-integration-test-results
+          path: ${{ runner.temp }}/integration-results
+          if-no-files-found: warn
+          retention-days: 14
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: SharpAndRusty.LibraryReferenceExample/Reference/src/LibraryReference.Web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: SharpAndRusty.LibraryReferenceExample/Reference/src/LibraryReference.Web/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Check types
+        run: npx tsc -b
+      - name: Build
+        run: npm run build
+      - name: Lint if configured
+        run: npm run lint --if-present
+      - name: Test if configured
+        run: npm run test --if-present
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
