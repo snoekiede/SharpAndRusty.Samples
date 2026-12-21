@@ -52,6 +52,7 @@ export interface ReturnRecord {
   id: number;
   bookId: number;
   userId: number;
+  returnedByUserId: number | null;
   message: string;
 }
 

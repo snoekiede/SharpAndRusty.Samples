@@ -1,5 +1,7 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { api, API_BASE_URL, ApiError, getStoredToken, setStoredToken } from './api';
+import { formatDate } from './formatDate';
+import { UserLoanHistory } from './UserLoanHistory';
 import type { Book, BorrowedBookRow, OverdueBookRow, Reminder, User } from './types';
 
 type LibrarianTab = 'catalogue' | 'users' | 'overdue';
@@ -10,15 +12,6 @@ interface BannerError {
   status?: number;
   message: string;
   details: string[];
-}
-
-function formatDate(iso: string | null): string {
-  if (!iso) return '—';
-  return new Date(iso).toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
 }
 
 export default function App() {
@@ -59,7 +52,6 @@ export default function App() {
   const [newLibEmail, setNewLibEmail] = useState('');
   const [newLibPassword, setNewLibPassword] = useState('');
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
-  const [selectedUserHistory, setSelectedUserHistory] = useState<BorrowedBookRow[]>([]);
   const [overdue, setOverdue] = useState<OverdueBookRow[]>([]);
   const [reminderTarget, setReminderTarget] = useState<OverdueBookRow | null>(null);
   const [reminderMessage, setReminderMessage] = useState('');
@@ -219,7 +211,6 @@ export default function App() {
     setMyHistory([]);
     setMyReminders([]);
     setSelectedUser(null);
-    setSelectedUserHistory([]);
     setError(null);
     setNotice(null);
   };
@@ -334,7 +325,6 @@ export default function App() {
       showNotice(`Deleted ${user.role.toLowerCase()} "${user.fullName}".`);
       if (selectedUser?.id === user.id) {
         setSelectedUser(null);
-        setSelectedUserHistory([]);
       }
       await loadWorkspaceData(currentUser, searchQuery);
     } catch (err) {
@@ -342,13 +332,14 @@ export default function App() {
     }
   };
 
-  const handleViewUserHistory = async (user: User) => {
-    setSelectedUser(user);
-    try {
-      const history = await api.getUserHistory(user.id);
-      setSelectedUserHistory(history);
-    } catch (err) {
-      handleError(err);
+  const refreshAfterAssistedReturn = async () => {
+    const results = await Promise.allSettled([
+      api.listBooks(searchQuery).then(setBooks),
+      api.getOverdueBooks().then(setOverdue),
+    ]);
+    const failed = results.filter((result) => result.status === 'rejected');
+    if (failed.length > 0) {
+      throw new Error('Could not refresh the catalogue or overdue books. Please reload the page.');
     }
   };
 
@@ -847,7 +838,7 @@ export default function App() {
                           <td className="actions-cell">
                             <button
                               className="btn btn-sm btn-secondary"
-                              onClick={() => handleViewUserHistory(user)}
+                              onClick={() => setSelectedUser(user)}
                             >
                               Loan History
                             </button>
@@ -873,42 +864,12 @@ export default function App() {
                 </table>
 
                 {selectedUser && (
-                  <div className="subpanel">
-                    <h3>Loan History for {selectedUser.fullName}</h3>
-                    {selectedUserHistory.length === 0 ? (
-                      <p className="muted">No loan history for this user.</p>
-                    ) : (
-                      <table className="table">
-                        <thead>
-                          <tr>
-                            <th>Book</th>
-                            <th>Borrowed</th>
-                            <th>Due</th>
-                            <th>Returned</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {selectedUserHistory.map((row) => (
-                            <tr key={row.id}>
-                              <td>
-                                <strong>{row.title}</strong>
-                                <div className="muted">{row.author}</div>
-                              </td>
-                              <td>{formatDate(row.borrowedAt)}</td>
-                              <td>{formatDate(row.dueDate)}</td>
-                              <td>
-                                {row.returnedAt ? (
-                                  formatDate(row.returnedAt)
-                                ) : (
-                                  <span className="pill pill-warn">Active</span>
-                                )}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    )}
-                  </div>
+                  <UserLoanHistory
+                    key={selectedUser.id}
+                    user={selectedUser}
+                    currentUser={currentUser}
+                    onReturnRecorded={refreshAfterAssistedReturn}
+                  />
                 )}
               </section>
             </div>

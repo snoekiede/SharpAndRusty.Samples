@@ -147,6 +147,8 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ bookId }),
     }),
+  returnBookOnBehalf: (bookId: number, userId: number) =>
+    request<ReturnRecord>(`/books/${bookId}/return-for/${userId}`, { method: 'POST' }),
   getMyBorrowedBooks: () => request<BorrowedBookRow[]>('/books/my-borrowed'),
   getOverdueBooks: () => request<OverdueBookRow[]>('/books/overdue'),
 
