@@ -6,7 +6,12 @@ import type { BorrowedBookRow, User } from './types';
 interface Props {
   user: User;
   currentUser: User | null;
-  onReturnRecorded: () => Promise<void>;
+  onReturnRecorded: (loanId: number, userId: number, conflict: boolean, isMounted: () => boolean) => Promise<BorrowedBookRow[] | null>;
+  loadHistory: (userId: number) => Promise<BorrowedBookRow[] | null>;
+  beginReturn: (loanId: number) => boolean;
+  endReturn: (loanId: number) => void;
+  pendingLoanIds: number[];
+  historyRefresh: number;
 }
 
 function describeError(error: unknown): string {
@@ -17,29 +22,35 @@ function describeError(error: unknown): string {
   return error instanceof Error ? error.message : 'Unexpected error';
 }
 
-export function UserLoanHistory({ user, currentUser, onReturnRecorded }: Props) {
+export function UserLoanHistory({ user, currentUser, onReturnRecorded, loadHistory, beginReturn, endReturn, pendingLoanIds, historyRefresh }: Props) {
   const [history, setHistory] = useState<BorrowedBookRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [returnError, setReturnError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [selectedLoan, setSelectedLoan] = useState<BorrowedBookRow | null>(null);
-  const [recordedIds, setRecordedIds] = useState<number[]>([]);
   const [historyRevision, setHistoryRevision] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const mounted = useRef(false);
+  const historyRequest = useRef(0);
   const canRecordReturn = currentUser?.role === 'Librarian' && user.role === 'Reader';
 
   useEffect(() => {
-    let active = true;
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
+  useEffect(() => {
+    const request = ++historyRequest.current;
     setHistory(null);
     setLoadError(null);
-    api.getUserHistory(user.id).then(
-      (rows) => { if (active) setHistory(rows); },
-      (error: unknown) => { if (active) setLoadError(describeError(error)); },
+    loadHistory(user.id).then(
+      (rows) => { if (rows && mounted.current && request === historyRequest.current) setHistory(rows); },
+      (error: unknown) => { if (mounted.current && request === historyRequest.current) setLoadError(describeError(error)); },
     );
-    return () => { active = false; };
-  }, [user.id, historyRevision]);
+    return () => { historyRequest.current++; };
+  }, [user.id, historyRevision, historyRefresh, loadHistory]);
 
   useEffect(() => {
     if (selectedLoan) dialogRef.current?.showModal();
@@ -51,37 +62,45 @@ export function UserLoanHistory({ user, currentUser, onReturnRecorded }: Props) 
   };
 
   const recordReturn = async () => {
-    if (!selectedLoan || !canRecordReturn || submittingRef.current) return;
+    if (!selectedLoan || !canRecordReturn || submittingRef.current || !beginReturn(selectedLoan.id)) return;
+    const loan = selectedLoan;
     submittingRef.current = true;
     setSubmitting(true);
     setReturnError(null);
     setNotice(null);
+    let conflict: ApiError | null = null;
     try {
-      await api.returnBookOnBehalf(selectedLoan.bookId, user.id);
-    } catch (error) {
-      const changed = error instanceof ApiError && (error.status === 404 || error.status === 409)
-        ? ' The loan may already have been returned; refresh the history to check.'
-        : '';
-      setReturnError(`${describeError(error)}${changed}`);
-      submittingRef.current = false;
-      setSubmitting(false);
-      return;
-    }
+      try {
+        await api.returnLoan(loan.id);
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.status !== 409) {
+          if (mounted.current) {
+            const changed = error instanceof ApiError && error.status === 404
+              ? ' The loan may have changed; refresh the history to check.' : '';
+            setReturnError(`${describeError(error)}${changed}`);
+          }
+          return;
+        }
+        conflict = error;
+      }
 
-    setRecordedIds((ids) => [...ids, selectedLoan.id]);
-    setNotice(`Return recorded for "${selectedLoan.title}" on behalf of ${user.fullName}.`);
-    closeDialog();
-    setLoadError(null);
-    const results = await Promise.allSettled([
-      api.getUserHistory(user.id).then(setHistory),
-      onReturnRecorded(),
-    ]);
-    const failures = results.filter((result) => result.status === 'rejected');
-    if (failures.length > 0) {
-      setLoadError(`Return recorded, but some data could not be refreshed. ${failures.map((result) => describeError(result.reason)).join(' ')}`);
+      if (mounted.current) {
+        if (conflict) {
+          setLoadError(`${describeError(conflict)} Please check the refreshed loan history.`);
+        } else {
+          setNotice(`Return recorded for "${loan.title}" on behalf of ${user.fullName}.`);
+          setLoadError(null);
+        }
+        closeDialog();
+      }
+      const request = ++historyRequest.current;
+      const rows = await onReturnRecorded(loan.id, user.id, conflict !== null, () => mounted.current);
+      if (rows && mounted.current && request === historyRequest.current) setHistory(rows);
+    } finally {
+      endReturn(loan.id);
+      submittingRef.current = false;
+      if (mounted.current) setSubmitting(false);
     }
-    submittingRef.current = false;
-    setSubmitting(false);
   };
 
   const outstanding = history?.filter((row) => !row.returnedAt) ?? [];
@@ -115,7 +134,7 @@ export function UserLoanHistory({ user, currentUser, onReturnRecorded }: Props) 
                           <td>
                             <button
                               className="btn btn-sm btn-primary"
-                              disabled={submitting || recordedIds.includes(row.id)}
+                              disabled={submitting || pendingLoanIds.includes(row.id)}
                               onClick={() => { setReturnError(null); setSelectedLoan(row); }}
                             >
                               Record Return

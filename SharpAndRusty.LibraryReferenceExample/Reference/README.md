@@ -69,11 +69,19 @@ Trade-offs: this costs one indexed primary-key lookup per request, and a change 
 
 ## Deleting readers and orphaned loans
 
-A reader with outstanding loans cannot be deleted: `DELETE /users/{id}` returns `409 Conflict` until every borrowed book has been returned. Returns are never blocked by the reader's account state, and a librarian can record one on the reader's behalf with `POST /books/{bookId}/return-for/{userId}` (Librarian role). The loan stores who recorded the return in `borrowed_books.returned_by_user_id` (the reader for a self-return, the librarian otherwise), and the librarian action is also written to the log with an `AUDIT:` prefix.
+A reader with outstanding loans cannot be deleted: `DELETE /users/{id}` returns `409 Conflict` until every borrowed book has been returned. Returns are not blocked by the loan owner's account state, so a librarian can record a return for a deactivated reader. The acting account must still be authenticated and active.
 
-In the web UI, librarians can open a reader's **Loan History**, including for a deactivated reader, and select **Record Return** for an outstanding loan. Confirm the book and reader in the dialog. If another user has already recorded the return, close the dialog and use **Refresh History** to reload the loan state.
+In the web UI, librarians can open a reader's **Loan History**, including for a deactivated reader, and select **Record Return** for an outstanding loan. Confirm the book and reader in the dialog. If the return conflicts, the dialog closes and the UI automatically refreshes the history, catalogue and overdue views. If a refresh fails, the UI reports the failure.
 
 The delete check and the borrow operation are serialised with row locks. Locks are always taken in the order book, then user: borrow locks the book `FOR UPDATE` and the user `FOR SHARE`, delete locks the user `FOR UPDATE` before counting active loans, and returns lock the book `FOR UPDATE`. A new loan therefore cannot slip in while a delete is in progress, and a borrow that starts after the delete commits no longer finds the user.
+
+## Return workflow
+
+**Breaking API change:** the legacy `POST /books/return` and `POST /books/{bookId}/return-for/{userId}` endpoints have been removed. Consumers must migrate to the new endpoint using the specific loan ID; book and reader IDs cannot substitute for it.
+
+Send `POST /loans/{loanId}/return` with a bearer token and **no request body**. Use the ID of the specific loan from the reader's active loans or loan history, not a book or reader ID. An authenticated reader may return only their own loan; a librarian may return a loan on the reader's behalf. The authenticated principal supplies both the actor ID and role, never the request. An invalid loan ID yields `400 Bad Request`; a missing loan or another reader's loan yields `404 Not Found`; an already returned loan or a changed book association yields `409 Conflict`. Authentication and authorization can reject a request before these checks.
+
+The return records the actor in `borrowed_books.returned_by_user_id` (the reader for a self-return, the librarian otherwise); assisted returns are also logged with an `AUDIT:` prefix. The [return walkthrough](WALKTHROUGH.md#returning-a-loan) shows the locking sequence and why a stale request cannot return a newer loan of the same book.
 
 ## Initial librarian setup and the bootstrap secret
 
@@ -83,15 +91,18 @@ Setup acquires a transaction-scoped PostgreSQL advisory lock and rechecks for an
 
 ## Concurrency strategy
 
-PostgreSQL's default isolation level is Read Committed, so a transaction alone does not make a check-then-update sequence safe. Where multiple locks are needed, `EfLibraryRepository` uses the order **librarian-set advisory lock → book row → user row**; operations acquire only the locks they need. The transaction-scoped advisory lock serializes setup and changes that could remove an active librarian. It is automatically released with the transaction.
+PostgreSQL's default isolation level is Read Committed, so a transaction alone does not make a check-then-update sequence safe. Where multiple locks are needed, `EfLibraryRepository` uses the order **librarian-set advisory lock → book row → user row → loan row**; operations acquire only the locks they need. The transaction-scoped advisory lock serializes setup and changes that could remove an active librarian. It is automatically released with the transaction.
 
 | Operation | Protection |
 | --- | --- |
 | `CreateInitialLibrarianAsync` | Advisory lock, then re-check that no librarian exists |
 | `SetUserActiveStatusAsync` (deactivate) | Advisory lock, then user `FOR UPDATE`, so two librarians cannot deactivate each other |
 | `SoftDeleteUserAsync` | Advisory lock, then user `FOR UPDATE`; the last active librarian cannot be removed |
-| `BorrowBookAsync` / `ReturnBookAsync` / `ReturnBookOnBehalfAsync` | Book `FOR UPDATE` (borrow also user `FOR SHARE`), so competing returns cannot both update the same active loan |
+| `BorrowBookAsync` | Book `FOR UPDATE`, then user `FOR SHARE` |
+| Return workflow | Discover the book without a lock, lock the book `FOR UPDATE`, then re-read the exact loan `FOR UPDATE` and validate its association, ownership and status inside the transaction |
 | `UpdateBookAsync` | Optimistic concurrency on PostgreSQL's `xmin`, exposed as `version` on the book |
+
+Competing returns serialize on the book lock. After the lock is acquired, the workflow rechecks the specified loan instead of selecting the book's current active loan, so a delayed request cannot affect a newer loan.
 
 For edits, `Book.Version` is mapped with `IsRowVersion()` to PostgreSQL's system `xmin` concurrency token. When supplied, a stale client `version` results in a 409 and no update. If omitted, EF still uses the version read by the repository to detect a change between its read and save; it does not detect that the client's earlier copy was stale. `UpdateBookAsync` does not explicitly issue `SELECT FOR UPDATE`.
 

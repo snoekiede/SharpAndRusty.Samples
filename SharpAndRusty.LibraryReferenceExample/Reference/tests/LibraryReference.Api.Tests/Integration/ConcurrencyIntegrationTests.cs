@@ -165,17 +165,23 @@ public sealed class ConcurrencyIntegrationTests(PostgresFixture postgres) : IAsy
         Assert.False(deleted.IsActive);
     }
 
-    [Fact]
-    public async Task ConcurrentReturns_OfTheSameLoan_OnlyOneSucceeds()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ConcurrentReturns_OfTheSameLoan_OnlyOneSucceeds(bool secondIsLibrarian)
     {
         var reader = await SeedUserAsync("reader@example.com", UserRole.Reader);
         var librarian = await SeedUserAsync("librarian@example.com", UserRole.Librarian);
+        var secondActor = secondIsLibrarian ? librarian.Id : reader.Id;
         var book = await SeedBookAsync();
 
+        int loanId;
         var repository = postgres.CreateRepository(out var borrowContext);
         await using (borrowContext)
         {
-            Assert.True(Succeeded(await repository.BorrowBookAsync(book.Id, reader.Id, 14)));
+            var borrowed = await repository.BorrowBookAsync(book.Id, reader.Id, 14);
+            Assert.True(borrowed.TryGetValue(out var borrowedLoan));
+            loanId = borrowedLoan.Id;
         }
 
         var results = await RunConcurrentlyAsync(
@@ -184,7 +190,7 @@ public sealed class ConcurrencyIntegrationTests(PostgresFixture postgres) : IAsy
                 var repo = postgres.CreateRepository(out var context);
                 await using (context)
                 {
-                    return await repo.ReturnBookAsync(book.Id, reader.Id);
+                    return await repo.ReturnLoanAsync(loanId, reader.Id, false);
                 }
             },
             async () =>
@@ -192,19 +198,24 @@ public sealed class ConcurrencyIntegrationTests(PostgresFixture postgres) : IAsy
                 var repo = postgres.CreateRepository(out var context);
                 await using (context)
                 {
-                    return await repo.ReturnBookOnBehalfAsync(book.Id, reader.Id, librarian.Id);
+                    return await repo.ReturnLoanAsync(loanId, secondActor, secondIsLibrarian);
                 }
             });
 
-        AssertOneSuccess(results, ErrorKind.NotFound, "No active borrow record found");
+        AssertOneSuccess(results, ErrorKind.AlreadyExists, "Loan has already been returned");
         Assert.True(results.Single(Succeeded).TryGetValue(out var returned));
         await AssertAvailabilityConsistentAsync(book.Id, expectedAvailable: true);
 
         await using var verify = postgres.CreateContext();
         var loan = Assert.Single(await verify.BorrowedBooks.Where(l => l.BookId == book.Id).ToListAsync());
+        Assert.Equal(loanId, loan.Id);
         Assert.Equal(returned.Id, loan.Id);
-        Assert.NotNull(loan.ReturnedAt);
+        Assert.Equal(reader.Id, loan.UserId);
+        var persistedReturnTime = Assert.IsType<DateTimeOffset>(loan.ReturnedAt);
+        var resultReturnTime = Assert.IsType<DateTimeOffset>(returned.ReturnedAt);
+        Assert.InRange(resultReturnTime - persistedReturnTime, TimeSpan.Zero, TimeSpan.FromMicroseconds(1));
         Assert.Equal(returned.ReturnedByUserId, loan.ReturnedByUserId);
+        Assert.Equal(Succeeded(results[0]) ? reader.Id : secondActor, loan.ReturnedByUserId);
     }
 
     [Fact]
@@ -397,16 +408,18 @@ public sealed class ConcurrencyIntegrationTests(PostgresFixture postgres) : IAsy
         var repository = postgres.CreateRepository(out var context);
         await using (context)
         {
-            AssertSucceeded(await repository.BorrowBookAsync(book.Id, reader.Id, 14));
+            var first = await repository.BorrowBookAsync(book.Id, reader.Id, 14);
+            Assert.True(first.TryGetValue(out var firstLoan));
             await AssertAvailabilityConsistentAsync(book.Id, expectedAvailable: false);
 
-            AssertSucceeded(await repository.ReturnBookAsync(book.Id, reader.Id));
+            AssertSucceeded(await repository.ReturnLoanAsync(firstLoan.Id, reader.Id, false));
             await AssertAvailabilityConsistentAsync(book.Id, expectedAvailable: true);
 
-            Assert.True(Succeeded(await repository.BorrowBookAsync(book.Id, reader.Id, 14)));
+            var second = await repository.BorrowBookAsync(book.Id, reader.Id, 14);
+            Assert.True(second.TryGetValue(out var secondLoan));
             await AssertAvailabilityConsistentAsync(book.Id, expectedAvailable: false);
 
-            Assert.True(Succeeded(await repository.ReturnBookOnBehalfAsync(book.Id, reader.Id, librarian.Id)));
+            AssertSucceeded(await repository.ReturnLoanAsync(secondLoan.Id, librarian.Id, true));
             await AssertAvailabilityConsistentAsync(book.Id, expectedAvailable: true);
         }
     }

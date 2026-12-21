@@ -30,7 +30,7 @@ public sealed class RepositoryResultIntegrationTests(PostgresFixture postgres) :
         var userDelete = await repository.SoftDeleteUserAsync(999, 1);
         var reminderRead = await repository.MarkReminderReadAsync(999, 1);
         var borrow = await repository.BorrowBookAsync(999, 1, 14);
-        var returned = await repository.ReturnBookAsync(999, 1);
+        var returned = await repository.ReturnLoanAsync(999, 1, false);
         var reminder = await repository.CreateReminderAsync(999, null, 1, "Message");
 
         AssertNone(bookUpdate);
@@ -41,7 +41,7 @@ public sealed class RepositoryResultIntegrationTests(PostgresFixture postgres) :
         AssertNone(userDelete);
         AssertNone(reminderRead);
         AssertError(borrow, "Book not found");
-        AssertError(returned, "No active borrow record found");
+        AssertError(returned, "Loan not found");
         AssertError(reminder, "Recipient user not found");
         Assert.Equal(0, await context.BorrowedBooks.CountAsync());
         Assert.Equal(0, await context.Reminders.CountAsync());

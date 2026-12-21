@@ -56,15 +56,6 @@ public static class RequestValidators
             ValidateLoanDays(request.Days),
             static (bookId, days) => (bookId, days));
 
-    public static Validation<int, Error> ValidateReturn(ReturnBookRequest request) =>
-        ValidatePositive(request.BookId, "bookId must be a positive integer");
-
-    public static Validation<(int BookId, int ReaderUserId), Error> ValidateReturnOnBehalf(int bookId, int readerUserId) =>
-        ValidationExtensions.Apply(
-            ValidatePositive(bookId, "bookId must be a positive integer"),
-            ValidatePositive(readerUserId, "userId must be a positive integer"),
-            static (validBookId, validUserId) => (validBookId, validUserId));
-
     public static Validation<(int UserId, string Message), Error> ValidateReminder(SendReminderRequest request) =>
         ValidationExtensions.Apply(
             ValidatePositive(request.UserId, "userId must be a positive integer"),

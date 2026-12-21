@@ -72,3 +72,42 @@ The partial unique index `idx_one_active_borrow_per_book` on `book_id WHERE retu
 [`DbErrorMapper`](src/LibraryReference.Api/Data/DbErrorMapper.cs) translates recognized unique violations for the active-loan and active-email indexes and EF concurrency conflicts to `ErrorKind.AlreadyExists`; other database errors are converted with operation context. The service passes errors through, and the controller calls `ToActionResult()` on the result. A successful borrow returns 200 with `id`, `bookId`, `userId`, `borrowedAt`, `dueDate`, and `returnedAt`; an unavailable book is a 409 and a missing book is a 404. Authentication and authorization can reject a request before this path. Unexpected exceptions are handled by the configured result middleware.
 
 `CancellationToken` flows from the controller through the service to the repository and its database calls. See the [tests and CI instructions](README.md#running-tests) for unit tests and real-PostgreSQL concurrency tests.
+
+## Returning a loan
+
+See the [return workflow](README.md#return-workflow) for authorization and response details.
+
+An authenticated reader returns their own loan, or a librarian returns a loan on a reader's behalf, by sending `POST /loans/{loanId}/return` with no body. The actor ID and role come from the authenticated principal, not the client. An invalid loan ID yields 400, a missing loan or another reader's loan yields 404, and an already returned loan or changed book association yields 409. Authentication and authorization may reject the request earlier. The actor is stored in `borrowed_books.returned_by_user_id`; an assisted return is also logged with an `AUDIT:` prefix.
+
+```mermaid
+sequenceDiagram
+    actor Caller as Reader or librarian
+    participant API as API and service
+    participant DB as PostgreSQL
+    Caller->>API: POST /loans/{loanId}/return (no body, bearer token)
+    Note over API: Actor ID and role from authenticated principal
+    API->>DB: Begin transaction
+    API->>DB: Read loan to discover book ID (no lock)
+    alt Loan missing
+        API->>DB: Roll back
+        API-->>Caller: 404
+    else Book association found
+        API->>DB: Lock associated book FOR UPDATE
+        API->>DB: Re-read the exact loan by loan ID FOR UPDATE
+        Note over API,DB: Validate association, ownership and return status
+        alt Valid outstanding loan
+            API->>DB: Record return and actor
+            API->>DB: Update book availability
+            API->>DB: Commit
+            API-->>Caller: Return recorded
+        else Missing or another reader's loan
+            API->>DB: Roll back
+            API-->>Caller: 404
+        else Already returned or book association changed
+            API->>DB: Roll back
+            API-->>Caller: 409
+        end
+    end
+```
+
+The first read only discovers which book to lock; it is not the final authorization or status check. After acquiring the book lock, the transaction re-reads the exact loan `FOR UPDATE` and validates that its book association still matches, the actor is permitted to return it, and it remains outstanding. This serializes competing returns and ensures a delayed request for an old loan cannot return a newer loan of the same book. Invalid IDs are rejected with 400 before the transaction shown.

@@ -19,6 +19,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext, TimeProvider
     //   1. librarian-set advisory lock   (setup, deactivate, delete user)
     //   2. books row   FOR UPDATE        (borrow, return, delete book)
     //   3. users row   FOR SHARE/UPDATE  (borrow takes SHARE, delete/deactivate user take UPDATE)
+    //   4. loan row    FOR UPDATE        (return, after locking its book)
     private const long LibrarianSetLockKey = 0x4C49425F4C4942L;
 
     private Task<int> LockLibrarianSetAsync(CancellationToken ct) =>
@@ -609,22 +610,12 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext, TimeProvider
         });
     }
 
-    public Task<Result<BorrowedBook, Error>> ReturnBookAsync(int bookId, int userId, CancellationToken ct = default) =>
-        RecordReturnAsync(bookId, userId, returnedByUserId: userId, ct);
-
-    public Task<Result<BorrowedBook, Error>> ReturnBookOnBehalfAsync(
-        int bookId,
-        int readerUserId,
-        int librarianUserId,
-        CancellationToken ct = default) =>
-        RecordReturnAsync(bookId, readerUserId, returnedByUserId: librarianUserId, ct);
-
-    // Deliberately does not require the reader to be active or undeleted: a loan must always be returnable.
-    private async Task<Result<BorrowedBook, Error>> RecordReturnAsync(
-        int bookId,
-        int readerUserId,
-        int returnedByUserId,
-        CancellationToken ct)
+    // A librarian can return a loan even when its reader is inactive or deleted.
+    public async Task<Result<BorrowedBook, Error>> ReturnLoanAsync(
+        int loanId,
+        int actingUserId,
+        bool isLibrarian,
+        CancellationToken ct = default)
     {
         var strategy = dbContext.Database.CreateExecutionStrategy();
 
@@ -632,48 +623,105 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext, TimeProvider
         {
             await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
 
-            // Same book lock, taken first, as in BorrowBookAsync and book deletion (see lock order above): two
-            // concurrent returns serialise here, and the loser finds no active loan and gets NotFound.
-            // book.Available is updated together with the loan in this transaction to keep both representations consistent.
+            // Discover the book without locking the loan. All writers take the book lock before the loan lock.
+            var association = await dbContext.ExecuteSafeAsync(
+                (ctx, token) => ctx.BorrowedBooks.AsNoTracking()
+                    .Where(loan => loan.Id == loanId)
+                    .Select(loan => (int?)loan.BookId)
+                    .SingleOrDefaultAsync(token),
+                ct);
+            if (association.TryGetError(out var associationErr))
+            {
+                await transaction.RollbackAsync(ct);
+                return Result<BorrowedBook, Error>.Err(DbErrorMapper.ToDomainError(associationErr, "Unable to retrieve borrow record"));
+            }
+
+            if (!association.TryGetValue(out var bookId) || bookId is null)
+            {
+                await transaction.RollbackAsync(ct);
+                return Result<BorrowedBook, Error>.Err(Error.New("Loan not found", ErrorKind.NotFound));
+            }
+
             var bookLockResult = await dbContext.ExecuteSafeAsync(
                 (ctx, token) => ctx.Books
-                    .FromSqlInterpolated($"SELECT *, xmin FROM books WHERE id = {bookId} FOR UPDATE")
+                    .FromSqlInterpolated($"SELECT *, xmin FROM books WHERE id = {bookId.Value} FOR UPDATE")
                     .SingleOrNoneAsync(token),
                 ct);
-
             if (bookLockResult.TryGetError(out var bookErr))
             {
                 await transaction.RollbackAsync(ct);
                 return Result<BorrowedBook, Error>.Err(DbErrorMapper.ToDomainError(bookErr, "Unable to lock book for return"));
             }
 
-            var activeLoanResult = await dbContext.ExecuteSafeAsync(
+            var loanResult = await dbContext.ExecuteSafeAsync(
                 (ctx, token) => ctx.BorrowedBooks
-                    .Where(bb => bb.BookId == bookId && bb.UserId == readerUserId && bb.ReturnedAt == null)
+                    .FromSqlInterpolated($"SELECT * FROM borrowed_books WHERE id = {loanId} FOR UPDATE")
                     .SingleOrNoneAsync(token),
                 ct);
-
-            if (activeLoanResult.TryGetError(out var loanErr))
+            if (loanResult.TryGetError(out var loanErr))
             {
                 await transaction.RollbackAsync(ct);
                 return Result<BorrowedBook, Error>.Err(DbErrorMapper.ToDomainError(loanErr, "Unable to retrieve borrow record"));
             }
 
-            if (!activeLoanResult.TryGetValue(out var foundLoan) || foundLoan is not Option<BorrowedBook>.Some(var borrowRecord))
+            if (!loanResult.TryGetValue(out var foundLoan) || foundLoan is not Option<BorrowedBook>.Some(var loan))
             {
                 await transaction.RollbackAsync(ct);
-                return Result<BorrowedBook, Error>.Err(Error.New("No active borrow record found", ErrorKind.NotFound));
+                return Result<BorrowedBook, Error>.Err(Error.New("Loan not found", ErrorKind.NotFound));
+            }
+
+            // A reused context may already track this loan; refresh it after taking the lock.
+            var refreshedLoan = await dbContext.ExecuteSafeAsync(async (ctx, token) =>
+            {
+                await ctx.Entry(loan).ReloadAsync(token);
+                return Unit.Value;
+            }, ct);
+            if (refreshedLoan.TryGetError(out var refreshErr))
+            {
+                await transaction.RollbackAsync(ct);
+                return Result<BorrowedBook, Error>.Err(DbErrorMapper.ToDomainError(refreshErr, "Unable to refresh borrow record"));
+            }
+
+            if (!isLibrarian && loan.UserId != actingUserId)
+            {
+                await transaction.RollbackAsync(ct);
+                return Result<BorrowedBook, Error>.Err(Error.New("Loan not found", ErrorKind.NotFound));
+            }
+
+            if (loan.BookId != bookId.Value)
+            {
+                await transaction.RollbackAsync(ct);
+                return Result<BorrowedBook, Error>.Err(Error.New("Loan book association changed", ErrorKind.AlreadyExists));
+            }
+
+            if (loan.ReturnedAt is not null)
+            {
+                await transaction.RollbackAsync(ct);
+                return Result<BorrowedBook, Error>.Err(Error.New("Loan has already been returned", ErrorKind.AlreadyExists));
+            }
+
+            if (!bookLockResult.TryGetValue(out var foundBook) || foundBook is not Option<Book>.Some(var book))
+            {
+                await transaction.RollbackAsync(ct);
+                return Result<BorrowedBook, Error>.Err(Error.New("Unable to find book for return", ErrorKind.Other));
+            }
+
+            var refreshedBook = await dbContext.ExecuteSafeAsync(async (ctx, token) =>
+            {
+                await ctx.Entry(book).ReloadAsync(token);
+                return Unit.Value;
+            }, ct);
+            if (refreshedBook.TryGetError(out var refreshBookErr))
+            {
+                await transaction.RollbackAsync(ct);
+                return Result<BorrowedBook, Error>.Err(DbErrorMapper.ToDomainError(refreshBookErr, "Unable to refresh book for return"));
             }
 
             var now = timeProvider.GetUtcNow();
-            borrowRecord.ReturnedAt = now;
-            borrowRecord.ReturnedByUserId = returnedByUserId;
-
-            if (bookLockResult.TryGetValue(out var foundBook) && foundBook is Option<Book>.Some(var book))
-            {
-                book.Available = true;
-                book.UpdatedAt = now;
-            }
+            loan.ReturnedAt = now;
+            loan.ReturnedByUserId = actingUserId;
+            book.Available = true;
+            book.UpdatedAt = now;
 
             var saveResult = await dbContext.SaveChangesSafeAsync(ct);
             if (saveResult.TryGetError(out var saveErr))
@@ -683,7 +731,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext, TimeProvider
             }
 
             await transaction.CommitAsync(ct);
-            return Result<BorrowedBook, Error>.Ok(borrowRecord);
+            return Result<BorrowedBook, Error>.Ok(loan);
         });
     }
 

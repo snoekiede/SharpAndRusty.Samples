@@ -80,29 +80,21 @@ public sealed class BookService(
             .Map(BorrowRecordResponse.FromEntity);
     }
 
-    public async Task<Result<ReturnRecordResponse, Error>> ReturnBookAsync(
-        int bookId,
-        int userId,
+    public async Task<Result<ReturnRecordResponse, Error>> ReturnLoanAsync(
+        int loanId,
+        int actingUserId,
+        bool isLibrarian,
         CancellationToken ct = default)
     {
-        var returned = await repository.ReturnBookAsync(bookId, userId, ct);
-        return returned
-            .Inspect(rec => logger.LogInformation("Book {BookId} returned by user {UserId}", rec.BookId, rec.UserId))
-            .Map(rec => ReturnRecordResponse.FromEntity(rec, "Book returned successfully"));
-    }
+        var returned = await RequestValidators.ValidatePositiveId(loanId, "loan id")
+            .BindAsync(validId => repository.ReturnLoanAsync(validId, actingUserId, isLibrarian, ct));
 
-    public async Task<Result<ReturnRecordResponse, Error>> ReturnBookOnBehalfAsync(
-        int bookId,
-        int readerUserId,
-        int librarianUserId,
-        CancellationToken ct = default)
-    {
-        var returned = await repository.ReturnBookOnBehalfAsync(bookId, readerUserId, librarianUserId, ct);
         return returned
             .Inspect(rec => logger.LogInformation(
-                "AUDIT: librarian {LibrarianUserId} recorded the return of book {BookId} on behalf of reader {ReaderUserId} (loan {LoanId})",
-                librarianUserId, rec.BookId, rec.UserId, rec.Id))
-            .Map(rec => ReturnRecordResponse.FromEntity(rec, "Book return recorded by librarian"));
+                "AUDIT: user {ActingUserId} recorded return of book {BookId} for reader {ReaderUserId} (loan {LoanId})",
+                actingUserId, rec.BookId, rec.UserId, rec.Id))
+            .Map(rec => ReturnRecordResponse.FromEntity(rec,
+                isLibrarian ? "Book return recorded by librarian" : "Book returned successfully"));
     }
 
     public async Task<Result<IReadOnlyList<BorrowedBookRowResponse>, Error>> GetUserBorrowedBooksAsync(

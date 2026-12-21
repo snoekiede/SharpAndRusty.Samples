@@ -182,7 +182,7 @@ public sealed class ReminderAndClockIntegrationTests(PostgresFixture postgres) :
         Assert.Equal(start.AddDays(14), firstLoan.DueDate);
         Assert.Equal(start, (await context.Books.AsNoTracking().SingleAsync(b => b.Id == bookId)).UpdatedAt);
 
-        var returned = await repository.ReturnBookAsync(bookId, userId);
+        var returned = await repository.ReturnLoanAsync(firstLoan.Id, userId, false);
         Assert.True(returned.TryGetValue(out var firstReturn));
         Assert.Equal(start.AddDays(1), firstReturn.ReturnedAt);
         Assert.Equal(userId, firstReturn.ReturnedByUserId);
@@ -194,7 +194,7 @@ public sealed class ReminderAndClockIntegrationTests(PostgresFixture postgres) :
         Assert.Equal(start.AddDays(16), secondLoan.DueDate);
         Assert.Equal(start.AddDays(2), (await context.Books.AsNoTracking().SingleAsync(b => b.Id == bookId)).UpdatedAt);
 
-        var onBehalf = await repository.ReturnBookOnBehalfAsync(bookId, userId, librarianId);
+        var onBehalf = await repository.ReturnLoanAsync(secondLoan.Id, librarianId, true);
         Assert.True(onBehalf.TryGetValue(out var secondReturn));
         Assert.Equal(start.AddDays(3), secondReturn.ReturnedAt);
         Assert.Equal(librarianId, secondReturn.ReturnedByUserId);

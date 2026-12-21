@@ -65,7 +65,25 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
         // A valid signature isn't enough: re-check the account (active, exists, same role) on every request.
         bearer.Events = new JwtBearerEvents
         {
-            OnTokenValidated = JwtAccountValidator.ValidateAsync
+            OnTokenValidated = JwtAccountValidator.ValidateAsync,
+            OnChallenge = async context =>
+            {
+                if (context.Request.Path.StartsWithSegments("/loans"))
+                {
+                    context.HandleResponse();
+                    context.Response.Headers.WWWAuthenticate = "Bearer";
+                    await Results.Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Authentication required")
+                        .ExecuteAsync(context.HttpContext);
+                }
+            },
+            OnForbidden = async context =>
+            {
+                if (context.Request.Path.StartsWithSegments("/loans"))
+                {
+                    await Results.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Access forbidden")
+                        .ExecuteAsync(context.HttpContext);
+                }
+            }
         };
     });
 

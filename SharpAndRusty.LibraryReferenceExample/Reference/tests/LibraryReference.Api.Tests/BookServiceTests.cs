@@ -13,6 +13,41 @@ public sealed class BookServiceTests
     private BookService CreateService() => new(_repository.Object, NullLogger<BookService>.Instance);
 
     [Theory]
+    [InlineData(2, false)]
+    [InlineData(9, true)]
+    public async Task ReturnLoanAsync_MapsAuditAndPassesActorRoleAndToken(int actorId, bool isLibrarian)
+    {
+        using var source = new CancellationTokenSource();
+        var loan = new BorrowedBook { Id = 17, BookId = 3, UserId = 2, ReturnedByUserId = actorId, ReturnedAt = DateTimeOffset.UtcNow };
+        _repository.Setup(r => r.ReturnLoanAsync(17, actorId, isLibrarian, source.Token))
+            .ReturnsAsync(Result<BorrowedBook, Error>.Ok(loan));
+
+        var result = await CreateService().ReturnLoanAsync(17, actorId, isLibrarian, source.Token);
+
+        Assert.True(result.TryGetValue(out var response));
+        Assert.Equal(17, response.Id);
+        Assert.Equal(3, response.BookId);
+        Assert.Equal(2, response.UserId);
+        Assert.Equal(actorId, response.ReturnedByUserId);
+        _repository.Verify(r => r.ReturnLoanAsync(17, actorId, isLibrarian, source.Token), Times.Once);
+    }
+
+    [Theory]
+    [InlineData(ErrorKind.NotFound, "Loan not found")]
+    [InlineData(ErrorKind.AlreadyExists, "Loan has already been returned")]
+    public async Task ReturnLoanAsync_PreservesRepositoryError(ErrorKind kind, string message)
+    {
+        var expected = Error.New(message, kind);
+        _repository.Setup(r => r.ReturnLoanAsync(17, 2, false, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<BorrowedBook, Error>.Err(expected));
+
+        var result = await CreateService().ReturnLoanAsync(17, 2, false);
+
+        Assert.True(result.TryGetError(out var error));
+        Assert.Same(expected, error);
+    }
+
+    [Theory]
     [InlineData(0, 14)]
     [InlineData(7, 7)]
     public async Task BorrowBookAsync_UsesRequestedOrDefaultLoanDuration(int days, int expectedDays)

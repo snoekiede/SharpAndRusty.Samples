@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { api, API_BASE_URL, ApiError, getStoredToken, setStoredToken } from './api';
 import { formatDate } from './formatDate';
 import { UserLoanHistory } from './UserLoanHistory';
@@ -60,6 +60,18 @@ export default function App() {
   const [myActiveLoans, setMyActiveLoans] = useState<BorrowedBookRow[]>([]);
   const [myHistory, setMyHistory] = useState<BorrowedBookRow[]>([]);
   const [myReminders, setMyReminders] = useState<Reminder[]>([]);
+  const [returningLoan, setReturningLoan] = useState<number | null>(null);
+  const [resolvedLoanIds, setResolvedLoanIds] = useState<number[]>([]);
+  const returnInFlight = useRef(false);
+  const sessionRevision = useRef(0);
+  const requests = useRef({ books: 0, reader: 0, overdue: 0 });
+  const assistedInFlight = useRef(new Set<number>());
+  const [assistedLoanIds, setAssistedLoanIds] = useState<number[]>([]);
+  const [assistedResolvedIds, setAssistedResolvedIds] = useState<number[]>([]);
+  const [historyRefresh, setHistoryRefresh] = useState(0);
+  const historyVersions = useRef(new Map<number, number>());
+  const assistedConflicts = useRef(new Set<number>());
+  const assistedWorkspaceReady = useRef(new Set<number>());
 
   const handleError = (err: unknown) => {
     setNotice(null);
@@ -78,16 +90,22 @@ export default function App() {
   };
 
   const loadBooks = useCallback(async (search?: string) => {
+    const session = sessionRevision.current;
+    const version = ++requests.current.books;
     try {
       const list = await api.listBooks(search);
-      setBooks(list);
+      if (session === sessionRevision.current && version === requests.current.books) setBooks(list);
     } catch (err) {
-      handleError(err);
+      if (session === sessionRevision.current && version === requests.current.books) handleError(err);
     }
   }, []);
 
   const loadWorkspaceData = useCallback(
     async (user: User, search?: string) => {
+      const session = sessionRevision.current;
+      const bookVersion = ++requests.current.books;
+      const readerVersion = ++requests.current.reader;
+      const overdueVersion = ++requests.current.overdue;
       try {
         if (user.role === 'Librarian') {
           const [bookList, userList, overdueList] = await Promise.all([
@@ -95,9 +113,10 @@ export default function App() {
             api.listUsers(),
             api.getOverdueBooks(),
           ]);
-          setBooks(bookList);
+          if (session !== sessionRevision.current) return;
+          if (bookVersion === requests.current.books) setBooks(bookList);
           setUsers(userList);
-          setOverdue(overdueList);
+          if (overdueVersion === requests.current.overdue) setOverdue(overdueList);
         } else {
           const [bookList, activeLoans, history, reminders] = await Promise.all([
             api.listBooks(search),
@@ -105,13 +124,16 @@ export default function App() {
             api.getMyHistory(),
             api.getMyReminders(),
           ]);
-          setBooks(bookList);
-          setMyActiveLoans(activeLoans);
-          setMyHistory(history);
+          if (session !== sessionRevision.current) return;
+          if (bookVersion === requests.current.books) setBooks(bookList);
+          if (readerVersion === requests.current.reader) {
+            setMyActiveLoans(activeLoans);
+            setMyHistory(history);
+          }
           setMyReminders(reminders);
         }
       } catch (err) {
-        handleError(err);
+        if (session === sessionRevision.current) handleError(err);
       }
     },
     []
@@ -202,6 +224,16 @@ export default function App() {
   };
 
   const handleLogout = () => {
+    sessionRevision.current++;
+    returnInFlight.current = false;
+    assistedInFlight.current.clear();
+    assistedConflicts.current.clear();
+    assistedWorkspaceReady.current.clear();
+    historyVersions.current.clear();
+    setAssistedLoanIds([]);
+    setAssistedResolvedIds([]);
+    setReturningLoan(null);
+    setResolvedLoanIds([]);
     setStoredToken(null);
     setCurrentUser(null);
     setBooks([]);
@@ -276,14 +308,61 @@ export default function App() {
     }
   };
 
-  const handleReturnBook = async (bookId: number, title: string) => {
-    if (!currentUser) return;
+  const handleReturnBook = async (loan: BorrowedBookRow) => {
+    if (!currentUser || returnInFlight.current || resolvedLoanIds.includes(loan.id)) return;
+    const session = sessionRevision.current;
+    returnInFlight.current = true;
+    setReturningLoan(loan.id);
+    let conflict: ApiError | null = null;
     try {
-      const res = await api.returnBook(bookId);
-      showNotice(`${res.message}: "${title}".`);
-      await loadWorkspaceData(currentUser, searchQuery);
-    } catch (err) {
-      handleError(err);
+      try {
+        const res = await api.returnLoan(loan.id);
+        if (session !== sessionRevision.current) return;
+        showNotice(`${res.message}: "${loan.title}".`);
+      } catch (err) {
+        if (session !== sessionRevision.current) return;
+        if (!(err instanceof ApiError) || err.status !== 409) {
+          handleError(err);
+          return;
+        }
+        conflict = err;
+        handleError(err);
+      }
+      setResolvedLoanIds((ids) => [...ids, loan.id]);
+      const bookVersion = ++requests.current.books;
+      const readerVersion = ++requests.current.reader;
+      const results = await Promise.allSettled([
+        api.listBooks(searchQuery).then((list) => {
+          if (session === sessionRevision.current && bookVersion === requests.current.books) setBooks(list);
+        }),
+        api.getMyBorrowedBooks().then((rows) => {
+          if (session === sessionRevision.current && readerVersion === requests.current.reader) setMyActiveLoans(rows);
+          return rows;
+        }),
+        api.getMyHistory().then((rows) => {
+          if (session === sessionRevision.current && readerVersion === requests.current.reader) setMyHistory(rows);
+        }),
+      ]);
+      if (session !== sessionRevision.current) return;
+      if (conflict && results.every((result) => result.status === 'fulfilled') &&
+          readerVersion === requests.current.reader && bookVersion === requests.current.books) {
+        const activeResult = results[1];
+        if (activeResult.status === 'fulfilled' && activeResult.value.some((row) => row.id === loan.id && !row.returnedAt)) {
+          setResolvedLoanIds((ids) => ids.filter((id) => id !== loan.id));
+        }
+      }
+      if (results.some((result) => result.status === 'rejected')) {
+        if (conflict) {
+          setError({ status: conflict.status, message: `${conflict.message} Some data could not be refreshed. Please reload the page.`, details: conflict.details });
+        } else {
+          setError({ message: 'Return recorded, but some data could not be refreshed. Please reload the page.', details: [] });
+        }
+      }
+    } finally {
+      if (session === sessionRevision.current) {
+        returnInFlight.current = false;
+        setReturningLoan(null);
+      }
     }
   };
 
@@ -332,15 +411,72 @@ export default function App() {
     }
   };
 
-  const refreshAfterAssistedReturn = async () => {
-    const results = await Promise.allSettled([
-      api.listBooks(searchQuery).then(setBooks),
-      api.getOverdueBooks().then(setOverdue),
-    ]);
-    const failed = results.filter((result) => result.status === 'rejected');
-    if (failed.length > 0) {
-      throw new Error('Could not refresh the catalogue or overdue books. Please reload the page.');
+  const renderSession = sessionRevision.current;
+  const beginAssistedReturn = (loanId: number) => {
+    if (renderSession !== sessionRevision.current || assistedInFlight.current.has(loanId)) return false;
+    assistedInFlight.current.add(loanId);
+    setAssistedLoanIds([...assistedInFlight.current]);
+    return true;
+  };
+
+  const endAssistedReturn = (loanId: number) => {
+    if (renderSession !== sessionRevision.current) return;
+    assistedInFlight.current.delete(loanId);
+    setAssistedLoanIds([...assistedInFlight.current]);
+  };
+
+  const loadAssistedHistory = useCallback(async (userId: number) => {
+    const session = sessionRevision.current;
+    const version = (historyVersions.current.get(userId) ?? 0) + 1;
+    historyVersions.current.set(userId, version);
+    const rows = await api.getUserHistory(userId);
+    if (session !== sessionRevision.current || historyVersions.current.get(userId) !== version) return null;
+    const retryable = rows.filter((row) => !row.returnedAt && assistedConflicts.current.has(row.id) && assistedWorkspaceReady.current.has(row.id));
+    if (retryable.length) {
+      const ids = new Set(retryable.map((row) => row.id));
+      ids.forEach((id) => { assistedConflicts.current.delete(id); assistedWorkspaceReady.current.delete(id); });
+      setAssistedResolvedIds((existing) => existing.filter((id) => !ids.has(id)));
     }
+    return rows;
+  }, []);
+
+  const refreshAfterAssistedReturn = async (loanId: number, userId: number, conflict: boolean, isMounted: () => boolean) => {
+    const session = renderSession;
+    if (session !== sessionRevision.current) return null;
+    setAssistedResolvedIds((ids) => [...ids, loanId]);
+    if (conflict) assistedConflicts.current.add(loanId);
+    const bookVersion = ++requests.current.books;
+    const overdueVersion = ++requests.current.overdue;
+    const historyRequest = loadAssistedHistory(userId);
+    const historyVersion = historyVersions.current.get(userId);
+    const results = await Promise.allSettled([
+      historyRequest,
+      api.listBooks(searchQuery).then((list) => {
+        if (session === sessionRevision.current && bookVersion === requests.current.books) setBooks(list);
+      }),
+      api.getOverdueBooks().then((rows) => {
+        if (session === sessionRevision.current && overdueVersion === requests.current.overdue) setOverdue(rows);
+      }),
+    ]);
+    if (session !== sessionRevision.current) return null;
+    const history = results[0];
+    const valid = results.every((result) => result.status === 'fulfilled') &&
+      bookVersion === requests.current.books && overdueVersion === requests.current.overdue &&
+      history.status === 'fulfilled' && history.value !== null && historyVersion === historyVersions.current.get(userId);
+    if (valid && conflict && history.status === 'fulfilled' && history.value?.some((row) => row.id === loanId && !row.returnedAt)) {
+      assistedConflicts.current.delete(loanId);
+      setAssistedResolvedIds((ids) => ids.filter((id) => id !== loanId));
+    }
+    if (!valid && conflict && results[1].status === 'fulfilled' && results[2].status === 'fulfilled' &&
+        bookVersion === requests.current.books && overdueVersion === requests.current.overdue) {
+      assistedWorkspaceReady.current.add(loanId);
+    }
+    const failures = results.filter((result) => result.status === 'rejected');
+    if (failures.length) {
+      setError({ message: 'Some data could not be refreshed. Please reload the page.', details: failures.map((result) => result.reason instanceof Error ? result.reason.message : 'Unexpected error') });
+    }
+    if (!isMounted()) setHistoryRefresh((revision) => revision + 1);
+    return history.status === 'fulfilled' ? history.value : null;
   };
 
   const handleSendReminder = async (e: FormEvent) => {
@@ -869,6 +1005,11 @@ export default function App() {
                     user={selectedUser}
                     currentUser={currentUser}
                     onReturnRecorded={refreshAfterAssistedReturn}
+                    loadHistory={loadAssistedHistory}
+                    beginReturn={beginAssistedReturn}
+                    endReturn={endAssistedReturn}
+                    pendingLoanIds={[...assistedLoanIds, ...assistedResolvedIds]}
+                    historyRefresh={historyRefresh}
                   />
                 )}
               </section>
@@ -1089,7 +1230,8 @@ export default function App() {
                         <td>
                           <button
                             className="btn btn-sm btn-primary"
-                            onClick={() => handleReturnBook(loan.bookId, loan.title)}
+                            disabled={returningLoan !== null || resolvedLoanIds.includes(loan.id)}
+                            onClick={() => void handleReturnBook(loan)}
                           >
                             Return
                           </button>

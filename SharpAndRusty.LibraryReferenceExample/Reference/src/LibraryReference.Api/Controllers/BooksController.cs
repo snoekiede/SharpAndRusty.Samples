@@ -115,54 +115,6 @@ public sealed class BooksController(IBookService bookService) : ControllerBase
             _ => Task.FromResult(validation.ToActionResult()));
     }
 
-    /// <summary>Return a borrowed book as the logged-in reader (Reader only).</summary>
-    [HttpPost("return")]
-    [Authorize(Roles = "Reader")]
-    [Tags("Borrowing")]
-    [ProducesResponseType(typeof(ReturnRecordResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> ReturnBook([FromBody] ReturnBookRequest request, CancellationToken ct)
-    {
-        var userIdResult = User.GetCurrentUserId();
-        if (!userIdResult.TryGetValue(out var userId))
-        {
-            return userIdResult.ToActionResult();
-        }
-
-        var validation = RequestValidators.ValidateReturn(request);
-        return await validation.Match(
-            async bookId => (await bookService.ReturnBookAsync(bookId, userId, ct))
-                .ToActionResult(),
-            _ => Task.FromResult(validation.ToActionResult()));
-    }
-
-    /// <summary>
-    /// Record the return of a book on behalf of a reader (Librarian only). Works even if the reader has been
-    /// deactivated or deleted, so a loan can never leave a book permanently unavailable. The librarian is stored
-    /// on the loan as <c>ReturnedByUserId</c> and written to the audit log.
-    /// </summary>
-    [HttpPost("{bookId:int}/return-for/{userId:int}")]
-    [Authorize(Roles = "Librarian")]
-    [Tags("Borrowing")]
-    [ProducesResponseType(typeof(ReturnRecordResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> ReturnBookOnBehalf(int bookId, int userId, CancellationToken ct)
-    {
-        var librarianIdResult = User.GetCurrentUserId();
-        if (!librarianIdResult.TryGetValue(out var librarianId))
-        {
-            return librarianIdResult.ToActionResult();
-        }
-
-        var validation = RequestValidators.ValidateReturnOnBehalf(bookId, userId);
-        return await validation.Match(
-            async data => (await bookService.ReturnBookOnBehalfAsync(data.BookId, data.ReaderUserId, librarianId, ct))
-                .ToActionResult(),
-            _ => Task.FromResult(validation.ToActionResult()));
-    }
-
     /// <summary>Get active borrowed books for the currently logged-in reader (Reader only).</summary>
     [HttpGet("my-borrowed")]
     [Authorize(Roles = "Reader")]

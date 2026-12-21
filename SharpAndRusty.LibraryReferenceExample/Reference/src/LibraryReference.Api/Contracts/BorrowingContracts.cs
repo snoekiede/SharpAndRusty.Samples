@@ -7,9 +7,6 @@ public sealed record BorrowBookRequest(
     int BookId,
     int Days = 0);
 
-public sealed record ReturnBookRequest(
-    int BookId);
-
 public sealed record BorrowRecordResponse(
     int Id,
     int BookId,

@@ -8,6 +8,8 @@ For prerequisites, first-run steps, secrets, database recovery, and CI commands,
 
 ## Application Overview
 
+See the [return workflow](Reference/README.md#return-workflow) for the loan-ID endpoint, authorization, and locking details.
+
 ### Features
 
 - **Initial Setup & Role-Based Authentication (JWT Bearer)**
@@ -22,11 +24,11 @@ For prerequisites, first-run steps, secrets, database recovery, and CI commands,
     - Delete librarians or readers — **never themselves**, and **at least one librarian must always remain** (`DELETE /users/{id}`)
     - Activate and deactivate user accounts (`POST /users/{id}/activate`, `POST /users/{id}/deactivate`)
     - View overdue books (`GET /books/overdue`) and send reminder messages to readers (`POST /reminders`)
-    - Record a return for a reader, including a deactivated reader (`POST /books/{bookId}/return-for/{userId}`)
+    - Record a return for a reader, including a deactivated reader (`POST /loans/{loanId}/return`)
   - **Readers** can:
     - Register an account (`POST /auth/register`) and sign in (`POST /auth/login`)
     - View and search the catalogue (`GET /books?search=...`)
-    - Borrow available books (`POST /books/borrow`) and return borrowed books (`POST /books/return`)
+    - Borrow available books (`POST /books/borrow`) and return their own loans (`POST /loans/{loanId}/return`)
     - View their active loans and complete loan history (`GET /books/my-borrowed`, `GET /users/me/history`)
     - See overdue reminder messages immediately upon logging in and mark them as read (`GET /reminders/my`, `POST /reminders/{id}/read`)
 - **Seed catalogue**
