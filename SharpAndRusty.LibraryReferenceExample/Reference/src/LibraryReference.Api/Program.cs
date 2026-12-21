@@ -173,3 +173,6 @@ _ = app.Services.GetRequiredService<IOptions<JwtOptions>>().Value;
 await app.MigrateDatabaseAsync();
 
 app.Run();
+
+/// <summary>Exposes the application entry point to integration test hosts.</summary>
+public partial class Program;

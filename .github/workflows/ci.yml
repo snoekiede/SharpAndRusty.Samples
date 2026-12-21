@@ -107,7 +107,10 @@ jobs:
           results = root.findall('.//{*}Results/{*}UnitTestResult')
           if counters is None or int(counters.get('executed', '0')) < 1 or not results:
               raise SystemExit('No integration tests were executed')
-          print(f"Integration tests executed: {counters.get('executed')}")
+          http_results = [result for result in results if 'FullHttpIntegrationTests.' in result.get('testName', '')]
+          if not any(result.get('outcome') == 'Passed' for result in http_results):
+              raise SystemExit('No full HTTP integration tests passed')
+          print(f"Integration tests executed: {counters.get('executed')}; full HTTP results: {len(http_results)}")
           PY
       - name: Upload integration test results
         if: always()

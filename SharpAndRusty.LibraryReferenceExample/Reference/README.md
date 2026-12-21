@@ -179,13 +179,22 @@ From the `Reference` directory, run unit tests without Docker:
 dotnet test LibraryReference.slnx --filter "Category!=Integration"
 ```
 
-Run the complete suite, including PostgreSQL integration tests:
+Run repository and migration integration tests against real PostgreSQL, excluding HTTP tests:
 
 ```bash
+dotnet test LibraryReference.slnx --filter 'Category=Integration&FullyQualifiedName!~FullHttpIntegrationTests&FullyQualifiedName!~HttpFixtureIsolationTests&FullyQualifiedName!~LoanReturnJwtHttpIntegrationTests'
+```
+
+Run the full HTTP integration tests or all tests:
+
+```bash
+dotnet test LibraryReference.slnx --filter 'FullyQualifiedName~FullHttpIntegrationTests|FullyQualifiedName~HttpFixtureIsolationTests|FullyQualifiedName~LoanReturnJwtHttpIntegrationTests'
 dotnet test LibraryReference.slnx
 ```
 
-Integration tests have the xUnit trait `Category=Integration` and use disposable Testcontainers PostgreSQL instances. Docker must be running; container startup and migration failures fail the tests rather than silently skipping assertions. The tests reset their own test database, not the Aspire volume.
+Unit tests exercise isolated application behavior and may use mocks. Repository integration tests exercise EF Core migrations, repository operations and PostgreSQL concurrency against a disposable Testcontainers PostgreSQL instance. The full HTTP suite starts the real `Program` with `WebApplicationFactory` and exercises startup migrations and seeding, middleware, JWT authentication and account revalidation, authorization, controllers, services, password hashing and the PostgreSQL repository. It uses test-only secrets and creates a separate database in the container for each test, disposing the host and database afterward. A fixed historical clock is used only to issue the expired-token test's JWT; bearer validation still runs normally.
+
+All integration tests have the xUnit trait `Category=Integration`. Docker must be running; container, application startup and migration failures fail tests rather than silently skipping assertions. These tests use only their disposable container databases, not the Aspire volume. The existing CI integration job runs both repository and full HTTP tests and verifies full HTTP discovery.
 
 The [CI workflow](../../.github/workflows/ci.yml) runs on pushes to `main`, pull requests targeting `main`, and manual dispatch. Independent Ubuntu jobs build and test the backend, run PostgreSQL integration tests, and build and test the frontend. The backend and integration jobs upload test results; the backend also uploads coverage. CI checks for a missing coverage report and fails if no integration tests execute.
 
@@ -201,7 +210,7 @@ dotnet test tests/LibraryReference.Api.Tests/LibraryReference.Api.Tests.csproj -
 dotnet test tests/LibraryReference.Api.Tests/LibraryReference.Api.Tests.csproj --configuration Release --no-build --no-restore --filter 'Category=Integration' --logger 'trx;LogFileName=integration-tests.trx' --results-directory TestResults/integration
 ```
 
-The integration command needs Docker. CI additionally checks the integration TRX to ensure at least one test executed, and uploads both TRX reports and unit-test coverage. The Release build treats compiler and analyzer warnings as errors without changing the configured `.editorconfig` severities. NuGet audit checks direct and transitive dependencies: all known vulnerability severities and failures to obtain audit data fail the audited restore.
+The integration command needs Docker. CI additionally checks the integration TRX to ensure integration and full HTTP tests executed, and uploads both TRX reports and unit-test coverage. The Release build treats compiler and analyzer warnings as errors without changing the configured `.editorconfig` severities. NuGet audit checks direct and transitive dependencies: all known vulnerability severities and failures to obtain audit data fail the audited restore.
 
 With Node.js 22.12 or later in the Node 22 release line installed, run the frontend checks from `src/LibraryReference.Web`:
 
