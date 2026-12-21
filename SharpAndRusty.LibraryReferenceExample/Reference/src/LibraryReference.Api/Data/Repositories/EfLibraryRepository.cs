@@ -107,7 +107,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext, TimeProvider
             return Result<Option<Book>, Error>.Err(DbErrorMapper.ToDomainError(findErr, $"Unable to find book {id} for update"));
         }
 
-        if (findResult.UnwrapOr(new Option<Book>.None()) is not Option<Book>.Some(var book))
+        if (findResult.Unwrap() is not Option<Book>.Some(var book))
         {
             return Result<Option<Book>, Error>.Ok(new Option<Book>.None());
         }
@@ -154,7 +154,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext, TimeProvider
                 return Result<Option<int>, Error>.Err(DbErrorMapper.ToDomainError(bookErr, $"Unable to lock book {id} for deletion"));
             }
 
-            if (bookResult.UnwrapOr(new Option<Book>.None()) is not Option<Book>.Some(var book))
+            if (bookResult.Unwrap() is not Option<Book>.Some(var book))
             {
                 await transaction.RollbackAsync(ct);
                 return Result<Option<int>, Error>.Ok(new Option<int>.None());
@@ -325,7 +325,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext, TimeProvider
             return Result<Option<User>, Error>.Err(DbErrorMapper.ToDomainError(findErr, $"Unable to find user {id} for update"));
         }
 
-        if (findResult.UnwrapOr(new Option<User>.None()) is not Option<User>.Some(var user))
+        if (findResult.Unwrap() is not Option<User>.Some(var user))
         {
             return Result<Option<User>, Error>.Ok(new Option<User>.None());
         }
@@ -353,7 +353,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext, TimeProvider
             return Result<Option<User>, Error>.Err(DbErrorMapper.ToDomainError(findErr, $"Unable to find user {id} for password update"));
         }
 
-        if (findResult.UnwrapOr(new Option<User>.None()) is not Option<User>.Some(var user))
+        if (findResult.Unwrap() is not Option<User>.Some(var user))
         {
             return Result<Option<User>, Error>.Ok(new Option<User>.None());
         }
@@ -404,7 +404,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext, TimeProvider
                 return Result<Option<User>, Error>.Err(DbErrorMapper.ToDomainError(findErr, $"Unable to find user {targetUserId}"));
             }
 
-            if (findResult.UnwrapOr(new Option<User>.None()) is not Option<User>.Some(var user))
+            if (findResult.Unwrap() is not Option<User>.Some(var user))
             {
                 await transaction.RollbackAsync(ct);
                 return Result<Option<User>, Error>.Ok(new Option<User>.None());
@@ -473,7 +473,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext, TimeProvider
                 return Result<Option<int>, Error>.Err(DbErrorMapper.ToDomainError(findErr, $"Unable to find user {targetUserId} for deletion"));
             }
 
-            if (findResult.UnwrapOr(new Option<User>.None()) is not Option<User>.Some(var user))
+            if (findResult.Unwrap() is not Option<User>.Some(var user))
             {
                 await transaction.RollbackAsync(ct);
                 return Result<Option<int>, Error>.Ok(new Option<int>.None());
@@ -522,7 +522,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext, TimeProvider
     public async Task<Result<BorrowedBook, Error>> BorrowBookAsync(
         int bookId,
         int userId,
-        DateTimeOffset dueDate,
+        int loanDays,
         CancellationToken ct = default)
     {
         var strategy = dbContext.Database.CreateExecutionStrategy();
@@ -543,7 +543,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext, TimeProvider
                 return Result<BorrowedBook, Error>.Err(DbErrorMapper.ToDomainError(bookErr, "Unable to lock book for borrowing"));
             }
 
-            if (bookResult.UnwrapOr(new Option<Book>.None()) is not Option<Book>.Some(var book))
+            if (bookResult.Unwrap() is not Option<Book>.Some(var book))
             {
                 await transaction.RollbackAsync(ct);
                 return Result<BorrowedBook, Error>.Err(Error.New("Book not found", ErrorKind.NotFound));
@@ -571,7 +571,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext, TimeProvider
                 return Result<BorrowedBook, Error>.Err(DbErrorMapper.ToDomainError(userErr, "Unable to verify user"));
             }
 
-            if (userResult.UnwrapOr(new Option<User>.None()) is not Option<User>.Some(var user))
+            if (userResult.Unwrap() is not Option<User>.Some(var user))
             {
                 await transaction.RollbackAsync(ct);
                 return Result<BorrowedBook, Error>.Err(Error.New("User not found", ErrorKind.NotFound));
@@ -589,7 +589,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext, TimeProvider
                 BookId = bookId,
                 UserId = userId,
                 BorrowedAt = now,
-                DueDate = dueDate,
+                DueDate = now.AddDays(loanDays),
                 ReturnedAt = null
             };
 
@@ -659,7 +659,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext, TimeProvider
                 return Result<BorrowedBook, Error>.Err(DbErrorMapper.ToDomainError(loanErr, "Unable to retrieve borrow record"));
             }
 
-            if (activeLoanResult.UnwrapOr(new Option<BorrowedBook>.None()) is not Option<BorrowedBook>.Some(var borrowRecord))
+            if (activeLoanResult.Unwrap() is not Option<BorrowedBook>.Some(var borrowRecord))
             {
                 await transaction.RollbackAsync(ct);
                 return Result<BorrowedBook, Error>.Err(Error.New("No active borrow record found", ErrorKind.NotFound));
@@ -669,7 +669,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext, TimeProvider
             borrowRecord.ReturnedAt = now;
             borrowRecord.ReturnedByUserId = returnedByUserId;
 
-            if (bookLockResult.UnwrapOr(new Option<Book>.None()) is Option<Book>.Some(var book))
+            if (bookLockResult.Unwrap() is Option<Book>.Some(var book))
             {
                 book.Available = true;
                 book.UpdatedAt = now;
@@ -788,7 +788,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext, TimeProvider
                     return Result<ReminderRow, Error>.Err(DbErrorMapper.ToDomainError(bookErr, "Unable to verify book"));
                 }
 
-                if (bookResult.UnwrapOr(new Option<Book>.None()) is not Option<Book>.Some)
+                if (bookResult.Unwrap() is not Option<Book>.Some)
                 {
                     return Result<ReminderRow, Error>.Err(Error.New("Book not found", ErrorKind.NotFound));
                 }
@@ -803,7 +803,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext, TimeProvider
                 return Result<ReminderRow, Error>.Err(DbErrorMapper.ToDomainError(userErr, "Unable to verify recipient user"));
             }
 
-            if (!userExists.UnwrapOr(false))
+            if (!userExists.Unwrap())
             {
                 return Result<ReminderRow, Error>.Err(Error.New("Recipient user not found", ErrorKind.NotFound));
             }
@@ -887,7 +887,7 @@ public sealed class EfLibraryRepository(LibraryDbContext dbContext, TimeProvider
             return Result<Option<ReminderRow>, Error>.Err(DbErrorMapper.ToDomainError(findErr, "Unable to find reminder"));
         }
 
-        if (findResult.UnwrapOr(new Option<Reminder>.None()) is not Option<Reminder>.Some(var reminder))
+        if (findResult.Unwrap() is not Option<Reminder>.Some(var reminder))
         {
             return Result<Option<ReminderRow>, Error>.Ok(new Option<ReminderRow>.None());
         }

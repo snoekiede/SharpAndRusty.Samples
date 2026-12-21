@@ -26,18 +26,10 @@ public sealed class UserService(
 
     public async Task<Result<UserResponse, Error>> GetUserByIdAsync(int id, CancellationToken ct = default)
     {
-        var idResult = RequestValidators.ValidatePositiveId(id, "user id");
-        if (idResult.IsFailure)
-        {
-            return idResult.Map<int, Error, UserResponse>(_ => null!);
-        }
-
-        var found = await repository.FindUserByIdAsync(id, ct);
-        return found.Bind(option => option switch
-        {
-            Option<User>.Some(var user) => Result<UserResponse, Error>.Ok(UserResponse.FromEntity(user)),
-            _ => Result<UserResponse, Error>.Err(Error.New("User not found", ErrorKind.NotFound))
-        });
+        return await RequestValidators.ValidatePositiveId(id, "user id")
+            .BindAsync(validId => repository.FindUserByIdAsync(validId, ct))
+            .BindAsync(option => option.ToResult(() => Error.New("User not found", ErrorKind.NotFound)))
+            .MapAsync(UserResponse.FromEntity);
     }
 
     public async Task<Result<UserResponse, Error>> CreateLibrarianAsync(
@@ -60,18 +52,10 @@ public sealed class UserService(
         string email,
         CancellationToken ct = default)
     {
-        var idResult = RequestValidators.ValidatePositiveId(id, "user id");
-        if (idResult.IsFailure)
-        {
-            return idResult.Map<int, Error, UserResponse>(_ => null!);
-        }
-
-        var updated = await repository.UpdateUserAsync(id, fullName, email, ct);
-        return updated.Bind(option => option switch
-        {
-            Option<User>.Some(var user) => Result<UserResponse, Error>.Ok(UserResponse.FromEntity(user)),
-            _ => Result<UserResponse, Error>.Err(Error.New("User not found", ErrorKind.NotFound))
-        });
+        return await RequestValidators.ValidatePositiveId(id, "user id")
+            .BindAsync(validId => repository.UpdateUserAsync(validId, fullName, email, ct))
+            .BindAsync(option => option.ToResult(() => Error.New("User not found", ErrorKind.NotFound)))
+            .MapAsync(UserResponse.FromEntity);
     }
 
     public async Task<Result<UserResponse, Error>> SetActiveStatusAsync(
@@ -80,49 +64,28 @@ public sealed class UserService(
         bool isActive,
         CancellationToken ct = default)
     {
-        var idResult = RequestValidators.ValidatePositiveId(targetUserId, "user id");
-        if (idResult.IsFailure)
-        {
-            return idResult.Map<int, Error, UserResponse>(_ => null!);
-        }
-
-        var updated = await repository.SetUserActiveStatusAsync(targetUserId, actingUserId, isActive, ct);
-        return updated.Bind(option => option switch
-        {
-            Option<User>.Some(var user) => Result<UserResponse, Error>.Ok(UserResponse.FromEntity(user)),
-            _ => Result<UserResponse, Error>.Err(Error.New("User not found", ErrorKind.NotFound))
-        });
+        return await RequestValidators.ValidatePositiveId(targetUserId, "user id")
+            .BindAsync(validId => repository.SetUserActiveStatusAsync(validId, actingUserId, isActive, ct))
+            .BindAsync(option => option.ToResult(() => Error.New("User not found", ErrorKind.NotFound)))
+            .MapAsync(UserResponse.FromEntity);
     }
 
     public async Task<Result<Unit, Error>> DeleteUserAsync(int targetUserId, int actingUserId, CancellationToken ct = default)
     {
-        var idResult = RequestValidators.ValidatePositiveId(targetUserId, "user id");
-        if (idResult.IsFailure)
-        {
-            return idResult.Map<int, Error, Unit>(_ => Unit.Value);
-        }
-
-        var deleted = await repository.SoftDeleteUserAsync(targetUserId, actingUserId, ct);
-        return deleted.Bind(option => option switch
-        {
-            Option<int>.Some => Result.Ok(),
-            _ => Result<Unit, Error>.Err(Error.New("User not found", ErrorKind.NotFound))
-        });
+        return await RequestValidators.ValidatePositiveId(targetUserId, "user id")
+            .BindAsync(validId => repository.SoftDeleteUserAsync(validId, actingUserId, ct))
+            .BindAsync(option => option.ToResult(() => Error.New("User not found", ErrorKind.NotFound)))
+            .MapAsync(_ => Unit.Value);
     }
 
     public async Task<Result<IReadOnlyList<HistoryRowResponse>, Error>> GetBorrowHistoryAsync(
         int userId,
         CancellationToken ct = default)
     {
-        var idResult = RequestValidators.ValidatePositiveId(userId, "user id");
-        if (idResult.IsFailure)
-        {
-            return idResult.Map<int, Error, IReadOnlyList<HistoryRowResponse>>(_ => []);
-        }
-
-        return await repository.GetUserBorrowHistoryAsync(userId, ct)
-            .MapAsync(
-                rows => (IReadOnlyList<HistoryRowResponse>)rows.Select(HistoryRowResponse.FromRow).ToList(),
-                ct);
+        return await RequestValidators.ValidatePositiveId(userId, "user id")
+            .BindAsync(validId => repository.GetUserBorrowHistoryAsync(validId, ct)
+                .MapAsync(
+                    rows => (IReadOnlyList<HistoryRowResponse>)rows.Select(HistoryRowResponse.FromRow).ToList(),
+                    ct));
     }
 }

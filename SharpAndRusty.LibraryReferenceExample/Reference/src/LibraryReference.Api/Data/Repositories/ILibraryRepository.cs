@@ -70,7 +70,7 @@ public interface ILibraryRepository
     Task<Result<Option<int>, Error>> SoftDeleteUserAsync(int targetUserId, int actingUserId, CancellationToken ct = default);
 
     // Borrowing & Returning (transactional + concurrency-safe)
-    Task<Result<BorrowedBook, Error>> BorrowBookAsync(int bookId, int userId, DateTimeOffset dueDate, CancellationToken ct = default);
+    Task<Result<BorrowedBook, Error>> BorrowBookAsync(int bookId, int userId, int loanDays, CancellationToken ct = default);
     Task<Result<BorrowedBook, Error>> ReturnBookAsync(int bookId, int userId, CancellationToken ct = default);
 
     /// <summary>Records a return of <paramref name="readerUserId"/>'s active loan on behalf of a librarian, even if the reader was deactivated or deleted.</summary>

@@ -175,7 +175,7 @@ public sealed class ConcurrencyIntegrationTests(PostgresFixture postgres) : IAsy
         var repository = postgres.CreateRepository(out var borrowContext);
         await using (borrowContext)
         {
-            Assert.True(Succeeded(await repository.BorrowBookAsync(book.Id, reader.Id, DateTimeOffset.UtcNow.AddDays(14))));
+            Assert.True(Succeeded(await repository.BorrowBookAsync(book.Id, reader.Id, 14)));
         }
 
         var results = await RunConcurrentlyAsync(
@@ -220,7 +220,7 @@ public sealed class ConcurrencyIntegrationTests(PostgresFixture postgres) : IAsy
                 var repo = postgres.CreateRepository(out var context);
                 await using (context)
                 {
-                    return await repo.BorrowBookAsync(book.Id, readerA.Id, DateTimeOffset.UtcNow.AddDays(14));
+                    return await repo.BorrowBookAsync(book.Id, readerA.Id, 14);
                 }
             },
             async () =>
@@ -228,7 +228,7 @@ public sealed class ConcurrencyIntegrationTests(PostgresFixture postgres) : IAsy
                 var repo = postgres.CreateRepository(out var context);
                 await using (context)
                 {
-                    return await repo.BorrowBookAsync(book.Id, readerB.Id, DateTimeOffset.UtcNow.AddDays(14));
+                    return await repo.BorrowBookAsync(book.Id, readerB.Id, 14);
                 }
             });
 
@@ -244,14 +244,13 @@ public sealed class ConcurrencyIntegrationTests(PostgresFixture postgres) : IAsy
             readers.Add(await SeedUserAsync($"reader{i}@example.com", UserRole.Reader));
         }
         var book = await SeedBookAsync();
-        var dueDate = DateTimeOffset.UtcNow.AddDays(14);
 
         var results = await RunConcurrentlyAsync(readers.Select<User, Func<Task<Result<BorrowedBook, Error>>>>(reader => async () =>
         {
             var repository = postgres.CreateRepository(out var context);
             await using (context)
             {
-                return await repository.BorrowBookAsync(book.Id, reader.Id, dueDate);
+                return await repository.BorrowBookAsync(book.Id, reader.Id, 14);
             }
         }).ToArray());
 
@@ -272,7 +271,7 @@ public sealed class ConcurrencyIntegrationTests(PostgresFixture postgres) : IAsy
             await gate.Task;
             var repository = postgres.CreateRepository(out var context);
             await using (context)
-                return await repository.BorrowBookAsync(book.Id, reader.Id, DateTimeOffset.UtcNow.AddDays(14));
+                return await repository.BorrowBookAsync(book.Id, reader.Id, 14);
         }
 
         async Task<Result<Option<int>, Error>> DeleteAsync()
@@ -398,13 +397,13 @@ public sealed class ConcurrencyIntegrationTests(PostgresFixture postgres) : IAsy
         var repository = postgres.CreateRepository(out var context);
         await using (context)
         {
-            AssertSucceeded(await repository.BorrowBookAsync(book.Id, reader.Id, DateTimeOffset.UtcNow.AddDays(14)));
+            AssertSucceeded(await repository.BorrowBookAsync(book.Id, reader.Id, 14));
             await AssertAvailabilityConsistentAsync(book.Id, expectedAvailable: false);
 
             AssertSucceeded(await repository.ReturnBookAsync(book.Id, reader.Id));
             await AssertAvailabilityConsistentAsync(book.Id, expectedAvailable: true);
 
-            Assert.True(Succeeded(await repository.BorrowBookAsync(book.Id, reader.Id, DateTimeOffset.UtcNow.AddDays(14))));
+            Assert.True(Succeeded(await repository.BorrowBookAsync(book.Id, reader.Id, 14)));
             await AssertAvailabilityConsistentAsync(book.Id, expectedAvailable: false);
 
             Assert.True(Succeeded(await repository.ReturnBookOnBehalfAsync(book.Id, reader.Id, librarian.Id)));
@@ -422,7 +421,7 @@ public sealed class ConcurrencyIntegrationTests(PostgresFixture postgres) : IAsy
         var repository = postgres.CreateRepository(out var context);
         await using (context)
         {
-            Assert.True(Succeeded(await repository.BorrowBookAsync(book.Id, reader.Id, DateTimeOffset.UtcNow.AddDays(14))));
+            Assert.True(Succeeded(await repository.BorrowBookAsync(book.Id, reader.Id, 14)));
 
             var deletion = await repository.SoftDeleteUserAsync(reader.Id, librarian.Id);
             AssertError(deletion, ErrorKind.AlreadyExists, "Cannot delete a user with 1 outstanding loan(s); record the return of each borrowed book first");

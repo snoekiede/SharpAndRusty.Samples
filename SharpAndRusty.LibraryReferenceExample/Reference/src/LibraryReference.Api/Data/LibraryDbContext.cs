@@ -176,9 +176,6 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
             entity.HasIndex(bb => bb.UserId)
                 .HasDatabaseName("idx_borrowed_books_user_id");
 
-            entity.HasIndex(bb => bb.BookId)
-                .HasDatabaseName("idx_borrowed_books_book_id");
-
             // Partial unique index: at most one active (unreturned) loan per book.
             entity.HasIndex(bb => bb.BookId)
                 .HasDatabaseName(OneActiveBorrowPerBookIndex)

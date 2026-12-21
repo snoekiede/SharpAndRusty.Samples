@@ -7,7 +7,7 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace LibraryReference.Api.Security;
 
-public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenService
+public sealed class JwtTokenService(IOptions<JwtOptions> options, TimeProvider timeProvider) : IJwtTokenService
 {
     private readonly JwtOptions _options = options.Value;
 
@@ -29,7 +29,7 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenSer
             issuer: _options.Issuer,
             audience: _options.Audience,
             claims: claims,
-            expires: DateTime.UtcNow.AddHours(12),
+            expires: timeProvider.GetUtcNow().UtcDateTime.AddHours(12),
             signingCredentials: credentials);
 
         return new JwtSecurityTokenHandler().WriteToken(token);

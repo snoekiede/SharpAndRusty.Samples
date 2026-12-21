@@ -131,11 +131,6 @@ public partial class InitialLibrarySchema : Migration
             column: "deleted_at");
 
         migrationBuilder.CreateIndex(
-            name: "idx_borrowed_books_book_id",
-            table: "borrowed_books",
-            column: "book_id");
-
-        migrationBuilder.CreateIndex(
             name: "IX_borrowed_books_returned_by_user_id",
             table: "borrowed_books",
             column: "returned_by_user_id");
@@ -151,6 +146,16 @@ public partial class InitialLibrarySchema : Migration
             column: "book_id",
             unique: true,
             filter: "returned_at IS NULL");
+
+        migrationBuilder.CreateIndex(
+            name: "IX_reminders_book_id",
+            table: "reminders",
+            column: "book_id");
+
+        migrationBuilder.CreateIndex(
+            name: "IX_reminders_sent_by_user_id",
+            table: "reminders",
+            column: "sent_by_user_id");
 
         migrationBuilder.CreateIndex(
             name: "idx_reminders_user_id",

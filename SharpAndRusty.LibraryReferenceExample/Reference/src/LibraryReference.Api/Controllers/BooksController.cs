@@ -103,12 +103,11 @@ public sealed class BooksController(IBookService bookService) : ControllerBase
     public async Task<IActionResult> BorrowBook([FromBody] BorrowBookRequest request, CancellationToken ct)
     {
         var userIdResult = User.GetCurrentUserId();
-        if (userIdResult.IsFailure)
+        if (!userIdResult.TryGetValue(out var userId))
         {
             return userIdResult.ToActionResult();
         }
 
-        var userId = userIdResult.UnwrapOr(0);
         var validation = RequestValidators.ValidateBorrow(request);
         return await validation.Match(
             async data => (await bookService.BorrowBookAsync(data.BookId, userId, data.Days, ct))
@@ -126,12 +125,11 @@ public sealed class BooksController(IBookService bookService) : ControllerBase
     public async Task<IActionResult> ReturnBook([FromBody] ReturnBookRequest request, CancellationToken ct)
     {
         var userIdResult = User.GetCurrentUserId();
-        if (userIdResult.IsFailure)
+        if (!userIdResult.TryGetValue(out var userId))
         {
             return userIdResult.ToActionResult();
         }
 
-        var userId = userIdResult.UnwrapOr(0);
         var validation = RequestValidators.ValidateReturn(request);
         return await validation.Match(
             async bookId => (await bookService.ReturnBookAsync(bookId, userId, ct))
@@ -153,12 +151,11 @@ public sealed class BooksController(IBookService bookService) : ControllerBase
     public async Task<IActionResult> ReturnBookOnBehalf(int bookId, int userId, CancellationToken ct)
     {
         var librarianIdResult = User.GetCurrentUserId();
-        if (librarianIdResult.IsFailure)
+        if (!librarianIdResult.TryGetValue(out var librarianId))
         {
             return librarianIdResult.ToActionResult();
         }
 
-        var librarianId = librarianIdResult.UnwrapOr(0);
         var validation = RequestValidators.ValidateReturnOnBehalf(bookId, userId);
         return await validation.Match(
             async data => (await bookService.ReturnBookOnBehalfAsync(data.BookId, data.ReaderUserId, librarianId, ct))

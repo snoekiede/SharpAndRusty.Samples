@@ -79,7 +79,7 @@ public sealed class AuthService(
             return Result<AuthResponse, Error>.Err(statusErr);
         }
 
-        if (!statusResult.UnwrapOr(false))
+        if (!statusResult.Unwrap())
         {
             return Result<AuthResponse, Error>.Err(
                 Error.New("An initial librarian must be created before readers can register", ErrorKind.InvalidOperation));
@@ -104,7 +104,7 @@ public sealed class AuthService(
             return Result<AuthResponse, Error>.Err(findErr);
         }
 
-        if (found.UnwrapOr(new Option<User>.None()) is not Option<User>.Some(var user))
+        if (found.Unwrap() is not Option<User>.Some(var user))
         {
             // Hash anyway so the response time doesn't reveal whether the email is registered.
             passwordHasher.HashPassword(DummyUser, password);
@@ -157,11 +157,11 @@ public sealed class AuthService(
     public async Task<Result<UserResponse, Error>> GetCurrentUserAsync(int userId, CancellationToken ct = default)
     {
         var found = await repository.FindUserByIdAsync(userId, ct);
-        return found.Bind(option => option switch
-        {
-            Option<User>.Some(var user) when user.IsActive => Result<UserResponse, Error>.Ok(UserResponse.FromEntity(user)),
-            Option<User>.Some => Result<UserResponse, Error>.Err(Error.New("Account is deactivated", ErrorKind.PermissionDenied)),
-            _ => Result<UserResponse, Error>.Err(Error.New("User not found", ErrorKind.NotFound))
-        });
+        return found
+            .Bind(option => option.ToResult(() => Error.New("User not found", ErrorKind.NotFound)))
+            .Bind(user => user.IsActive
+                ? Result<User, Error>.Ok(user)
+                : Result<User, Error>.Err(Error.New("Account is deactivated", ErrorKind.PermissionDenied)))
+            .Map(UserResponse.FromEntity);
     }
 }

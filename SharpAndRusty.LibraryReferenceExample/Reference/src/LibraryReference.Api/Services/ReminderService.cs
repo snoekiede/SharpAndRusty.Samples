@@ -33,17 +33,9 @@ public sealed class ReminderService(
 
     public async Task<Result<ReminderResponse, Error>> MarkAsReadAsync(int reminderId, int userId, CancellationToken ct = default)
     {
-        var idResult = RequestValidators.ValidatePositiveId(reminderId, "reminder id");
-        if (idResult.IsFailure)
-        {
-            return idResult.Map<int, Error, ReminderResponse>(_ => null!);
-        }
-
-        var updated = await repository.MarkReminderReadAsync(reminderId, userId, ct);
-        return updated.Bind(option => option switch
-        {
-            Option<ReminderRow>.Some(var row) => Result<ReminderResponse, Error>.Ok(ReminderResponse.FromRow(row)),
-            _ => Result<ReminderResponse, Error>.Err(Error.New("Reminder not found", ErrorKind.NotFound))
-        });
+        return await RequestValidators.ValidatePositiveId(reminderId, "reminder id")
+            .BindAsync(validId => repository.MarkReminderReadAsync(validId, userId, ct))
+            .BindAsync(option => option.ToResult(() => Error.New("Reminder not found", ErrorKind.NotFound)))
+            .MapAsync(ReminderResponse.FromRow);
     }
 }

@@ -10,25 +10,23 @@ namespace LibraryReference.Api.Tests;
 public sealed class BookServiceTests
 {
     private readonly Mock<ILibraryRepository> _repository = new();
-    private BookService CreateService() => new(_repository.Object, NullLogger<BookService>.Instance, TimeProvider.System);
+    private BookService CreateService() => new(_repository.Object, NullLogger<BookService>.Instance);
 
     [Theory]
     [InlineData(0, 14)]
     [InlineData(7, 7)]
-    public async Task BorrowBookAsync_UsesInjectedClock(int days, int expectedDays)
+    public async Task BorrowBookAsync_UsesRequestedOrDefaultLoanDuration(int days, int expectedDays)
     {
         var now = new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero);
-        var clock = new Mock<TimeProvider>();
-        clock.Setup(c => c.GetUtcNow()).Returns(now);
-        _repository.Setup(r => r.BorrowBookAsync(1, 2, now.AddDays(expectedDays), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result<BorrowedBook, Error>.Ok(new BorrowedBook { BookId = 1, UserId = 2, DueDate = now.AddDays(expectedDays) }));
-        var service = new BookService(_repository.Object, NullLogger<BookService>.Instance, clock.Object);
+        using var source = new CancellationTokenSource();
+        _repository.Setup(r => r.BorrowBookAsync(1, 2, expectedDays, source.Token))
+            .ReturnsAsync(Result<BorrowedBook, Error>.Ok(new BorrowedBook { BookId = 1, UserId = 2, BorrowedAt = now, DueDate = now.AddDays(expectedDays) }));
 
-        var result = await service.BorrowBookAsync(1, 2, days);
+        var result = await CreateService().BorrowBookAsync(1, 2, days, source.Token);
 
         Assert.True(result.TryGetValue(out var response));
         Assert.Equal(now.AddDays(expectedDays), response.DueDate);
-        _repository.Verify(r => r.BorrowBookAsync(1, 2, now.AddDays(expectedDays), It.IsAny<CancellationToken>()), Times.Once);
+        _repository.Verify(r => r.BorrowBookAsync(1, 2, expectedDays, source.Token), Times.Once);
     }
 
     [Fact]

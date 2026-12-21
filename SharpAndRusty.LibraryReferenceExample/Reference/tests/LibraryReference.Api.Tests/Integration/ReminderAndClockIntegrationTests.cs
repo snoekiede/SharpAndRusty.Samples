@@ -107,6 +107,7 @@ public sealed class ReminderAndClockIntegrationTests(PostgresFixture postgres) :
         Assert.True(deleted.TryGetValue(out var deletedBook));
         Assert.IsType<Option<int>.Some>(deletedBook);
         Assert.Equal(now, (await context.Books.AsNoTracking().SingleAsync(b => b.Id == book.Id)).DeletedAt);
+        clock.Verify(c => c.GetUtcNow(), Times.Exactly(3));
     }
 
     [Fact]
@@ -152,6 +153,53 @@ public sealed class ReminderAndClockIntegrationTests(PostgresFixture postgres) :
         Assert.True(deleted.TryGetValue(out var deletedUser));
         Assert.IsType<Option<int>.Some>(deletedUser);
         Assert.Equal(now, (await context.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id)).DeletedAt);
+        clock.Verify(c => c.GetUtcNow(), Times.Exactly(6));
+    }
+
+    [Fact]
+    public async Task BorrowAndReturn_UseOneTimestampPerOperation()
+    {
+        var start = new DateTimeOffset(2020, 1, 2, 12, 0, 0, TimeSpan.Zero);
+        var clock = new Mock<TimeProvider>();
+        clock.SetupSequence(c => c.GetUtcNow())
+            .Returns(start).Returns(start.AddDays(1)).Returns(start.AddDays(2)).Returns(start.AddDays(3));
+        int userId, librarianId, bookId;
+        await using (var seed = postgres.CreateContext())
+        {
+            var reader = new User { FullName = "Reader", Email = "reader@example.com", PasswordHash = "hash" };
+            var librarian = new User { FullName = "Librarian", Email = "librarian@example.com", PasswordHash = "hash", Role = UserRole.Librarian };
+            var book = new Book { Title = "Book", Author = "Author" };
+            seed.AddRange(reader, librarian, book);
+            await seed.SaveChangesAsync();
+            (userId, librarianId, bookId) = (reader.Id, librarian.Id, book.Id);
+        }
+
+        await using var context = postgres.CreateContext();
+        var repository = new EfLibraryRepository(context, clock.Object);
+        var borrowed = await repository.BorrowBookAsync(bookId, userId, 14);
+        Assert.True(borrowed.TryGetValue(out var firstLoan));
+        Assert.Equal(start, firstLoan.BorrowedAt);
+        Assert.Equal(start.AddDays(14), firstLoan.DueDate);
+        Assert.Equal(start, (await context.Books.AsNoTracking().SingleAsync(b => b.Id == bookId)).UpdatedAt);
+
+        var returned = await repository.ReturnBookAsync(bookId, userId);
+        Assert.True(returned.TryGetValue(out var firstReturn));
+        Assert.Equal(start.AddDays(1), firstReturn.ReturnedAt);
+        Assert.Equal(userId, firstReturn.ReturnedByUserId);
+        Assert.Equal(start.AddDays(1), (await context.Books.AsNoTracking().SingleAsync(b => b.Id == bookId)).UpdatedAt);
+
+        var secondBorrow = await repository.BorrowBookAsync(bookId, userId, 14);
+        Assert.True(secondBorrow.TryGetValue(out var secondLoan));
+        Assert.Equal(start.AddDays(2), secondLoan.BorrowedAt);
+        Assert.Equal(start.AddDays(16), secondLoan.DueDate);
+        Assert.Equal(start.AddDays(2), (await context.Books.AsNoTracking().SingleAsync(b => b.Id == bookId)).UpdatedAt);
+
+        var onBehalf = await repository.ReturnBookOnBehalfAsync(bookId, userId, librarianId);
+        Assert.True(onBehalf.TryGetValue(out var secondReturn));
+        Assert.Equal(start.AddDays(3), secondReturn.ReturnedAt);
+        Assert.Equal(librarianId, secondReturn.ReturnedByUserId);
+        Assert.Equal(start.AddDays(3), (await context.Books.AsNoTracking().SingleAsync(b => b.Id == bookId)).UpdatedAt);
+        clock.Verify(c => c.GetUtcNow(), Times.Exactly(4));
     }
 
     [Fact]
@@ -182,5 +230,6 @@ public sealed class ReminderAndClockIntegrationTests(PostgresFixture postgres) :
         var secondRow = Assert.IsType<Option<ReminderRow>.Some>(secondOption);
         Assert.Equal(firstReadAt, secondRow.Value.ReadAt);
         Assert.Equal(firstReadAt, (await context.Reminders.AsNoTracking().SingleAsync(r => r.Id == reminder.Id)).ReadAt);
+        clock.Verify(c => c.GetUtcNow(), Times.Exactly(3));
     }
 }

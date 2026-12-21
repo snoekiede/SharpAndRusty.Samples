@@ -12,8 +12,7 @@ namespace LibraryReference.Api.Services;
 /// </summary>
 public sealed class BookService(
     ILibraryRepository repository,
-    ILogger<BookService> logger,
-    TimeProvider timeProvider) : IBookService
+    ILogger<BookService> logger) : IBookService
 {
     public async Task<Result<IReadOnlyList<BookResponse>, Error>> ListBooksAsync(Option<string> search, CancellationToken ct = default)
     {
@@ -54,32 +53,18 @@ public sealed class BookService(
         uint? expectedVersion,
         CancellationToken ct = default)
     {
-        var idResult = RequestValidators.ValidatePositiveId(id, "book id");
-        if (idResult.IsFailure)
-        {
-            return idResult.Map<int, Error, BookResponse>(_ => null!);
-        }
-
-        var updated = await repository.UpdateBookAsync(id, title, author, description, yearOfPublication, expectedVersion, ct);
-        return updated
-            .Bind(option => option.ToResult(() => Error.New("Book not found", ErrorKind.NotFound)))
-            .Map(BookResponse.FromEntity);
+        return await RequestValidators.ValidatePositiveId(id, "book id")
+            .BindAsync(validId => repository.UpdateBookAsync(validId, title, author, description, yearOfPublication, expectedVersion, ct))
+            .BindAsync(option => option.ToResult(() => Error.New("Book not found", ErrorKind.NotFound)))
+            .MapAsync(BookResponse.FromEntity);
     }
 
     public async Task<Result<Unit, Error>> DeleteBookAsync(int id, CancellationToken ct = default)
     {
-        var idResult = RequestValidators.ValidatePositiveId(id, "book id");
-        if (idResult.IsFailure)
-        {
-            return idResult.Map<int, Error, Unit>(_ => Unit.Value);
-        }
-
-        var deleted = await repository.SoftDeleteBookIfNotBorrowedAsync(id, ct);
-        return deleted.Bind(option => option switch
-        {
-            Option<int>.Some => Result.Ok(),
-            _ => Result<Unit, Error>.Err(Error.New("Book not found", ErrorKind.NotFound))
-        });
+        return await RequestValidators.ValidatePositiveId(id, "book id")
+            .BindAsync(validId => repository.SoftDeleteBookIfNotBorrowedAsync(validId, ct))
+            .BindAsync(option => option.ToResult(() => Error.New("Book not found", ErrorKind.NotFound)))
+            .MapAsync(_ => Unit.Value);
     }
 
     public async Task<Result<BorrowRecordResponse, Error>> BorrowBookAsync(
@@ -89,9 +74,7 @@ public sealed class BookService(
         CancellationToken ct = default)
     {
         var loanDays = days == 0 ? RequestValidators.DefaultLoanDays : days;
-        var dueDate = timeProvider.GetUtcNow().AddDays(loanDays);
-
-        var borrowed = await repository.BorrowBookAsync(bookId, userId, dueDate, ct);
+        var borrowed = await repository.BorrowBookAsync(bookId, userId, loanDays, ct);
         return borrowed
             .Inspect(rec => logger.LogInformation("Book {BookId} borrowed by user {UserId} until {DueDate}", rec.BookId, rec.UserId, rec.DueDate))
             .Map(BorrowRecordResponse.FromEntity);
@@ -126,16 +109,11 @@ public sealed class BookService(
         int userId,
         CancellationToken ct = default)
     {
-        var idResult = RequestValidators.ValidatePositiveId(userId, "user id");
-        if (idResult.IsFailure)
-        {
-            return idResult.Map<int, Error, IReadOnlyList<BorrowedBookRowResponse>>(_ => []);
-        }
-
-        return await repository.GetUserBorrowedBooksAsync(userId, ct)
-            .MapAsync(
-                rows => (IReadOnlyList<BorrowedBookRowResponse>)rows.Select(BorrowedBookRowResponse.FromRow).ToList(),
-                ct);
+        return await RequestValidators.ValidatePositiveId(userId, "user id")
+            .BindAsync(validId => repository.GetUserBorrowedBooksAsync(validId, ct)
+                .MapAsync(
+                    rows => (IReadOnlyList<BorrowedBookRowResponse>)rows.Select(BorrowedBookRowResponse.FromRow).ToList(),
+                    ct));
     }
 
     public async Task<Result<IReadOnlyList<OverdueBookRowResponse>, Error>> GetOverdueBooksAsync(CancellationToken ct = default)

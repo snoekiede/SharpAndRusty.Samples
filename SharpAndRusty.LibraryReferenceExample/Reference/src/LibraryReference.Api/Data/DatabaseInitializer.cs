@@ -1,3 +1,4 @@
+using Esox.SharpAndRusty.Extensions;
 using LibraryReference.Api.Data.Entities;
 using LibraryReference.Api.Data.Seed;
 using Microsoft.EntityFrameworkCore;
@@ -32,7 +33,7 @@ public static class DatabaseInitializer
                     return;
                 }
 
-                var items = seedResult.UnwrapOr([]);
+                var items = seedResult.Unwrap();
                 var now = timeProvider.GetUtcNow();
 
                 var books = items.Select(item => new Book

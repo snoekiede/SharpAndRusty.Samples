@@ -249,6 +249,8 @@ dotnet run --project Reference/src/LibraryReference.AppHost
 
 Aspire starts PostgreSQL, pgAdmin, `LibraryReference.Api` (applying migrations and seeding the 500 CS & Math books), and the React + TypeScript frontend. On first start, open the web app from the Aspire Dashboard to create the initial Librarian account.
 
+Earlier versions may have an outdated schema in the persistent development volume despite EF reporting the initial migration as applied. See [Database migration baseline](Reference/README.md#database-migration-baseline) for the manual recovery procedure and the policy for future migrations. **Recreating the volume destroys its existing data**; back up anything needed first.
+
 ## Running Tests
 
 Run unit tests without Docker:

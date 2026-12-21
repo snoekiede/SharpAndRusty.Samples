@@ -7,7 +7,7 @@ A reference application demonstrating the **Esox.SharpAndRusty** NuGet ecosystem
 | Go Book Concept | .NET + Aspire + SharpAndRusty Equivalent |
 |---|---|
 | `pgx` + `sqlc` (`db.Querier`) | EF Core + `ILibraryRepository` + `Esox.SharpAndRusty.EntityFrameworkCore` (`SingleOrNoneAsync`, `ExecuteSafeAsync`, `SaveChangesSafeAsync`) |
-| `Goose` database migrations | EF Core migrations applied on startup via `DatabaseInitializer.MigrateAndSeedDatabaseAsync()` |
+| `Goose` database migrations | EF Core migrations applied on startup via `DatabaseInitializer.MigrateDatabaseAsync()` |
 | `SELECT ... FOR UPDATE` + partial unique index `idx_one_active_borrow_per_book` | PostgreSQL transaction + `FromSqlInterpolated("SELECT * FROM books ... FOR UPDATE")` + partial unique index in `LibraryDbContext` |
 | Soft deletes (`deleted_at`) + partial unique index `idx_unique_active_user_email` | Soft deletes on `books` and `users` + partial unique index `WHERE deleted_at IS NULL`, mapped to `ErrorKind.AlreadyExists` -> `409 Conflict` |
 | Separate DB models & API DTOs | `Data/Entities/*` separate from `Contracts/*` |
@@ -78,6 +78,8 @@ Book edits: clients send back the `version` they loaded. A stale version returns
 
 Raw `FromSql` queries on `books` must select `xmin` explicitly (`SELECT *, xmin ...`) because `SELECT *` does not return PostgreSQL system columns.
 
+A loan's `BorrowedAt`, its book's `UpdatedAt`, and its due date use one clock reading after the borrow locks and checks succeed. The due date is that instant plus the requested loan duration (14 days by default), rather than a separate clock reading before waiting for locks.
+
 ### Why `Book.Available` exists
 
 Availability is also derivable from the loan table (`!book.BorrowedBooks.Any(l => l.ReturnedAt == null)`), and the partial unique index `idx_one_active_borrow_per_book` is the real guarantee that a book has at most one active loan. `Book.Available` is a deliberately denormalised flag kept so listing and filtering books needs no join. It is only written while the book row is locked, and integration tests verify that it stays consistent with the loan records through borrow, return and reader deletion.
@@ -94,6 +96,28 @@ Aspire will:
 1. Start a PostgreSQL container (with persistent volume) and pgAdmin
 2. Start `LibraryReference.Api`, which applies EF Core migrations and exposes Swagger UI (with JWT Bearer Authorize) at `/swagger`
 3. Start the React + TypeScript frontend (`LibraryReference.Web`) wired to the API — on first start with an empty database, the **Initial Librarian Setup** form appears automatically.
+
+## Database migration baseline
+
+The early `20261219000000_InitialLibrarySchema` was revised before release. EF records migration IDs, not their contents, so an older development database can report this migration as applied while still having an incompatible schema. Startup applies pending migrations and seeds the catalogue only when the books table is empty; it does not repair an already-applied older baseline.
+
+To recreate an **earlier disposable development database**, first stop Aspire and any container using the volume. **Removing the volume permanently destroys all data in that volume**, including users, loans and books. Back up anything needed and verify the volume is not shared with another application before proceeding. Inspect the exact volume and its consumers:
+
+```bash
+docker volume inspect library-postgres-data
+docker ps -a --filter volume=library-postgres-data
+```
+
+Only after confirming it is safe to remove, remove each identified stopped container that uses the volume, then explicitly remove the volume (replace the placeholder with the verified container ID):
+
+```bash
+docker rm <verified-stopped-container-id>
+docker volume rm library-postgres-data
+```
+
+Restart Aspire; it will create a fresh volume, apply the baseline and seed the catalogue. If a custom database or volume is used, do not remove `library-postgres-data` blindly; identify and back up that database and follow its own reset procedure. No database or volume is deleted automatically.
+
+This corrected baseline is the starting point for the sample. **Treat migrations as immutable once released**: make subsequent schema changes in new incremental EF Core migrations, and commit their designer files and updated model snapshot with them.
 
 ## Running Tests
 

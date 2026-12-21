@@ -23,13 +23,12 @@ public static class JwtAccountValidator
 
         var principal = context.Principal ?? new ClaimsPrincipal();
         var identity = principal.GetCurrentUserId();
-        if (identity.TryGetError(out _))
+        if (!identity.TryGetValue(out var userId))
         {
             context.Fail("The token does not identify a user.");
             return;
         }
 
-        var userId = identity.UnwrapOr(0);
         var repository = services.GetRequiredService<ILibraryRepository>();
         var found = await repository.FindUserByIdAsync(userId, context.HttpContext.RequestAborted);
 
@@ -40,7 +39,7 @@ public static class JwtAccountValidator
             return;
         }
 
-        if (found.UnwrapOr(new Option<User>.None()) is not Option<User>.Some(var user))
+        if (!found.TryGetValue(out var option) || option is not Option<User>.Some(var user))
         {
             context.Fail("The account no longer exists.");
             return;

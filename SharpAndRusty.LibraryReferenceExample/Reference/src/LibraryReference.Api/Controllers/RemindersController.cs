@@ -26,12 +26,11 @@ public sealed class RemindersController(IReminderService reminderService) : Cont
     public async Task<IActionResult> SendReminder([FromBody] SendReminderRequest request, CancellationToken ct)
     {
         var senderIdResult = User.GetCurrentUserId();
-        if (senderIdResult.IsFailure)
+        if (!senderIdResult.TryGetValue(out var senderId))
         {
             return senderIdResult.ToActionResult();
         }
 
-        var senderId = senderIdResult.UnwrapOr(0);
         var validation = RequestValidators.ValidateReminder(request);
         return await validation.Match(
             async data => (await reminderService.SendReminderAsync(data.UserId, request.BookId, senderId, data.Message, ct))

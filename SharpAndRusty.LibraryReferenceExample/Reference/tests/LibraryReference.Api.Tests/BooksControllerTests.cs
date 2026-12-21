@@ -19,7 +19,7 @@ public sealed class BooksControllerTests
 
     public BooksControllerTests()
     {
-        var service = new BookService(_repo.Object, NullLogger<BookService>.Instance, TimeProvider.System);
+        var service = new BookService(_repo.Object, NullLogger<BookService>.Instance);
         _controller = new BooksController(service);
         SetAuthenticatedUser(userId: 2, role: "Reader");
     }
@@ -149,21 +149,17 @@ public sealed class BooksControllerTests
     [Fact]
     public async Task BorrowBook_UsesAuthenticatedReaderIdAndDefaultsTo14Days()
     {
-        var capturedDueDate = DateTimeOffset.MinValue;
-        var before = DateTimeOffset.UtcNow;
-
-        _repo.Setup(r => r.BorrowBookAsync(1, 2, It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
-            .Callback<int, int, DateTimeOffset, CancellationToken>((_, _, due, _) => capturedDueDate = due)
-            .ReturnsAsync((int bookId, int userId, DateTimeOffset due, CancellationToken _) =>
-                Result<BorrowedBook, Error>.Ok(new BorrowedBook
-                {
-                    Id = 10,
-                    BookId = bookId,
-                    UserId = userId,
-                    BorrowedAt = before,
-                    DueDate = due,
-                    ReturnedAt = null
-                }));
+        var borrowedAt = DateTimeOffset.UnixEpoch;
+        _repo.Setup(r => r.BorrowBookAsync(1, 2, 14, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<BorrowedBook, Error>.Ok(new BorrowedBook
+            {
+                Id = 10,
+                BookId = 1,
+                UserId = 2,
+                BorrowedAt = borrowedAt,
+                DueDate = borrowedAt.AddDays(14),
+                ReturnedAt = null
+            }));
 
         var actionResult = await _controller.BorrowBook(new BorrowBookRequest(1, 0), CancellationToken.None);
 
@@ -171,7 +167,8 @@ public sealed class BooksControllerTests
         var record = Assert.IsType<BorrowRecordResponse>(ok.Value);
         Assert.Equal(2, record.UserId);
         Assert.Null(record.ReturnedAt);
-        Assert.InRange((capturedDueDate - before).TotalDays, 13.9, 14.1);
+        Assert.Equal(borrowedAt.AddDays(14), record.DueDate);
+        _repo.Verify(r => r.BorrowBookAsync(1, 2, 14, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
