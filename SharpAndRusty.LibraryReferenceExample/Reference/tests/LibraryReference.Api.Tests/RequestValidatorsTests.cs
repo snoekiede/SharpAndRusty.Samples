@@ -13,8 +13,10 @@ public sealed class RequestValidatorsTests
         var registration = RequestValidators.ValidateNewAccount("Name", "user@example.com", password);
         var login = RequestValidators.ValidateLogin("user@example.com", password);
 
-        Assert.Equal(password, registration.Match(value => value.Password, _ => null));
-        Assert.Equal(password, login.Match(value => value.Password, _ => null));
+        Assert.True(registration.TryGetValue(out var registered));
+        Assert.True(login.TryGetValue(out var loggedIn));
+        Assert.Equal(password, registered.Password);
+        Assert.Equal(password, loggedIn.Password);
     }
 
     [Theory]
@@ -37,7 +39,8 @@ public sealed class RequestValidatorsTests
     {
         var result = RequestValidators.ValidateLogin(email, "secret");
 
-        Assert.Equal(email.Trim(), result.Match(value => value.Email, _ => null));
+        Assert.True(result.TryGetValue(out var value));
+        Assert.Equal(email.Trim(), value.Email);
     }
 
     [Fact]

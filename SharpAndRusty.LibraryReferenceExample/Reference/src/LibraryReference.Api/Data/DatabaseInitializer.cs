@@ -27,29 +27,35 @@ public static class DatabaseInitializer
             if (!await dbContext.Books.AnyAsync(ct))
             {
                 var seedResult = BooksCatalogSeedLoader.Load();
-                if (seedResult.TryGetError(out var seedError))
+                var seeded = await seedResult.Match(
+                    async items =>
+                    {
+                        var now = timeProvider.GetUtcNow();
+                        var books = items.Select(item => new Book
+                        {
+                            Title = item.Title,
+                            Author = item.Author,
+                            Description = item.Description,
+                            YearOfPublication = item.YearOfPublication,
+                            Available = true,
+                            CreatedAt = now,
+                            UpdatedAt = now
+                        });
+
+                        await dbContext.Books.AddRangeAsync(books, ct);
+                        await dbContext.SaveChangesAsync(ct);
+                        logger.LogInformation("Seeded {Count} computer science and mathematics books.", items.Count);
+                        return true;
+                    },
+                    seedError =>
+                    {
+                        logger.LogError("Failed to load book seed catalog: {Error}", seedError.GetFullMessage());
+                        return Task.FromResult(false);
+                    });
+                if (!seeded)
                 {
-                    logger.LogError("Failed to load book seed catalog: {Error}", seedError.GetFullMessage());
                     return;
                 }
-
-                var items = seedResult.Unwrap();
-                var now = timeProvider.GetUtcNow();
-
-                var books = items.Select(item => new Book
-                {
-                    Title = item.Title,
-                    Author = item.Author,
-                    Description = item.Description,
-                    YearOfPublication = item.YearOfPublication,
-                    Available = true,
-                    CreatedAt = now,
-                    UpdatedAt = now
-                });
-
-                await dbContext.Books.AddRangeAsync(books, ct);
-                await dbContext.SaveChangesAsync(ct);
-                logger.LogInformation("Seeded {Count} computer science and mathematics books.", items.Count);
             }
 
             logger.LogInformation("Database initialization complete.");

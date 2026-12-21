@@ -37,8 +37,8 @@ jobs:
         run: dotnet restore "$SOLUTION" --force-evaluate -p:NuGetAudit=true -p:NuGetAuditMode=all -warnaserror:NU1900,NU1901,NU1902,NU1903,NU1904,NU1905
       - name: List vulnerable NuGet dependencies
         run: dotnet package list --project "$SOLUTION" --vulnerable --include-transitive --no-restore
-      - name: Build with configured analyzer severities
-        run: dotnet build "$SOLUTION" --configuration Release --no-restore
+      - name: Build with warnings as errors
+        run: dotnet build "$SOLUTION" --configuration Release --no-restore --warnaserror
       - name: Run unit tests with coverage
         run: >-
           dotnet test "$TEST_PROJECT" --configuration Release --no-build --no-restore

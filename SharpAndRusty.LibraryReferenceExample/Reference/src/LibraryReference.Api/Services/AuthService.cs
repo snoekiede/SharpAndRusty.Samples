@@ -79,7 +79,7 @@ public sealed class AuthService(
             return Result<AuthResponse, Error>.Err(statusErr);
         }
 
-        if (!statusResult.Unwrap())
+        if (!statusResult.TryGetValue(out var initialized) || !initialized)
         {
             return Result<AuthResponse, Error>.Err(
                 Error.New("An initial librarian must be created before readers can register", ErrorKind.InvalidOperation));
@@ -104,7 +104,7 @@ public sealed class AuthService(
             return Result<AuthResponse, Error>.Err(findErr);
         }
 
-        if (found.Unwrap() is not Option<User>.Some(var user))
+        if (!found.TryGetValue(out var foundUser) || foundUser is not Option<User>.Some(var user))
         {
             // Hash anyway so the response time doesn't reveal whether the email is registered.
             passwordHasher.HashPassword(DummyUser, password);

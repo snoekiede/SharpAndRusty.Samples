@@ -185,12 +185,12 @@ From the `Reference` directory, with the .NET 10 SDK installed:
 ```bash
 dotnet restore LibraryReference.slnx --force-evaluate -p:NuGetAudit=true -p:NuGetAuditMode=all '-warnaserror:NU1900,NU1901,NU1902,NU1903,NU1904,NU1905'
 dotnet package list --project LibraryReference.slnx --vulnerable --include-transitive --no-restore
-dotnet build LibraryReference.slnx --configuration Release --no-restore
+dotnet build LibraryReference.slnx --configuration Release --no-restore --warnaserror
 dotnet test tests/LibraryReference.Api.Tests/LibraryReference.Api.Tests.csproj --configuration Release --no-build --no-restore --filter 'Category!=Integration' --collect 'XPlat Code Coverage' --logger 'trx;LogFileName=unit-tests.trx' --results-directory TestResults/unit
 dotnet test tests/LibraryReference.Api.Tests/LibraryReference.Api.Tests.csproj --configuration Release --no-build --no-restore --filter 'Category=Integration' --logger 'trx;LogFileName=integration-tests.trx' --results-directory TestResults/integration
 ```
 
-The integration command needs Docker. CI additionally checks the integration TRX to ensure at least one test executed, and uploads both TRX reports and unit-test coverage. The Release build respects the analyzer severities in `.editorconfig`. NuGet audit checks direct and transitive dependencies: all known vulnerability severities and failures to obtain audit data fail the audited restore.
+The integration command needs Docker. CI additionally checks the integration TRX to ensure at least one test executed, and uploads both TRX reports and unit-test coverage. The Release build treats compiler and analyzer warnings as errors without changing the configured `.editorconfig` severities. NuGet audit checks direct and transitive dependencies: all known vulnerability severities and failures to obtain audit data fail the audited restore.
 
 With Node.js 22.12 or later in the Node 22 release line installed, run the frontend checks from `src/LibraryReference.Web`:
 
