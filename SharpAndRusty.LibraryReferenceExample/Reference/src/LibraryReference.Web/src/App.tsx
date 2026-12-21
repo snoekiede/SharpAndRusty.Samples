@@ -142,28 +142,29 @@ export default function App() {
   // Initial boot: check API health, whether an initial librarian exists, and restore session if present
   useEffect(() => {
     let active = true;
+    const session = sessionRevision.current;
     (async () => {
       const healthy = await api.checkReady();
-      if (!active) return;
+      if (!active || session !== sessionRevision.current) return;
       setApiHealthy(healthy);
 
       try {
         const status = await api.getAuthStatus();
-        if (!active) return;
+        if (!active || session !== sessionRevision.current) return;
         setInitialized(status.initialized);
 
         if (status.initialized && getStoredToken()) {
           try {
             const me = await api.getMe();
-            if (!active) return;
+            if (!active || session !== sessionRevision.current) return;
             setCurrentUser(me);
             await loadWorkspaceData(me);
           } catch {
-            setStoredToken(null);
+            if (active && session === sessionRevision.current) setStoredToken(null);
           }
         }
       } catch (err) {
-        if (active) handleError(err);
+        if (active && session === sessionRevision.current) handleError(err);
       }
     })();
 
@@ -181,8 +182,10 @@ export default function App() {
 
   const handleInitialSetup = async (e: FormEvent) => {
     e.preventDefault();
+    const session = ++sessionRevision.current;
     try {
       const auth = await api.setupInitialLibrarian(authFullName, authEmail, authPassword, setupSecret);
+      if (session !== sessionRevision.current) return;
       setStoredToken(auth.token);
       setInitialized(true);
       setCurrentUser(auth.user);
@@ -190,14 +193,16 @@ export default function App() {
       showNotice(`Welcome, ${auth.user.fullName}! Your initial Librarian account is ready.`);
       await loadWorkspaceData(auth.user);
     } catch (err) {
-      handleError(err);
+      if (session === sessionRevision.current) handleError(err);
     }
   };
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
+    const session = ++sessionRevision.current;
     try {
       const auth = await api.login(authEmail, authPassword);
+      if (session !== sessionRevision.current) return;
       setStoredToken(auth.token);
       setCurrentUser(auth.user);
       clearAuthForm();
@@ -205,25 +210,36 @@ export default function App() {
       setNotice(null);
       await loadWorkspaceData(auth.user);
     } catch (err) {
-      handleError(err);
+      if (session === sessionRevision.current) handleError(err);
     }
   };
 
   const handleRegisterReader = async (e: FormEvent) => {
     e.preventDefault();
+    const session = ++sessionRevision.current;
     try {
       const auth = await api.registerReader(authFullName, authEmail, authPassword);
+      if (session !== sessionRevision.current) return;
       setStoredToken(auth.token);
       setCurrentUser(auth.user);
       clearAuthForm();
       showNotice(`Account created! Welcome, ${auth.user.fullName}.`);
       await loadWorkspaceData(auth.user);
     } catch (err) {
-      handleError(err);
+      if (session === sessionRevision.current) handleError(err);
     }
   };
 
-  const handleLogout = () => {
+  const resetBookForm = () => {
+    setEditingBookId(null);
+    setEditingBookVersion(null);
+    setBookTitle('');
+    setBookAuthor('');
+    setBookDescription('');
+    setBookYear('');
+  };
+
+  const resetWorkspaceState = () => {
     sessionRevision.current++;
     returnInFlight.current = false;
     assistedInFlight.current.clear();
@@ -243,8 +259,27 @@ export default function App() {
     setMyHistory([]);
     setMyReminders([]);
     setSelectedUser(null);
+    setNewLibName('');
+    setNewLibEmail('');
+    setNewLibPassword('');
+    resetBookForm();
+    setBorrowingBook(null);
+    setBorrowDays('14');
+    setReminderTarget(null);
+    setReminderMessage('');
+    setSearchQuery('');
+    setLibrarianTab('catalogue');
+    setReaderTab('catalogue');
+    setHistoryRefresh(0);
+    requests.current = { books: 0, reader: 0, overdue: 0 };
+    clearAuthForm();
+    setAuthMode('login');
     setError(null);
     setNotice(null);
+  };
+
+  const handleLogout = () => {
+    resetWorkspaceState();
   };
 
   const handleSearchSubmit = async (e: FormEvent) => {
@@ -252,16 +287,9 @@ export default function App() {
     await loadBooks(searchQuery);
   };
 
-  const resetBookForm = () => {
-    setEditingBookId(null);
-    setEditingBookVersion(null);
-    setBookAuthor('');
-    setBookDescription('');
-    setBookYear('');
-  };
-
   const handleBookSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    const session = sessionRevision.current;
     const payload = {
       title: bookTitle,
       author: bookAuthor,
@@ -273,38 +301,44 @@ export default function App() {
     try {
       if (editingBookId !== null) {
         await api.updateBook(editingBookId, payload);
+        if (session !== sessionRevision.current) return;
         showNotice(`Updated book #${editingBookId}.`);
       } else {
         const created = await api.createBook(payload);
+        if (session !== sessionRevision.current) return;
         showNotice(`Added "${created.title}" to the catalogue.`);
       }
       resetBookForm();
       if (currentUser) await loadWorkspaceData(currentUser, searchQuery);
     } catch (err) {
-      handleError(err);
+      if (session === sessionRevision.current) handleError(err);
     }
   };
 
   const handleDeleteBook = async (book: Book) => {
+    const session = sessionRevision.current;
     try {
       await api.deleteBook(book.id);
+      if (session !== sessionRevision.current) return;
       showNotice(`Deleted "${book.title}".`);
       if (currentUser) await loadWorkspaceData(currentUser, searchQuery);
     } catch (err) {
-      handleError(err);
+      if (session === sessionRevision.current) handleError(err);
     }
   };
 
   const handleBorrowSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!borrowingBook || !currentUser) return;
+    const session = sessionRevision.current;
     try {
       const record = await api.borrowBook(borrowingBook.id, Number(borrowDays || '0'));
+      if (session !== sessionRevision.current) return;
       showNotice(`Borrowed "${borrowingBook.title}" (due ${formatDate(record.dueDate)}).`);
       setBorrowingBook(null);
       await loadWorkspaceData(currentUser, searchQuery);
     } catch (err) {
-      handleError(err);
+      if (session === sessionRevision.current) handleError(err);
     }
   };
 
@@ -369,45 +403,50 @@ export default function App() {
   const handleCreateLibrarian = async (e: FormEvent) => {
     e.preventDefault();
     if (!currentUser) return;
+    const session = sessionRevision.current;
     try {
       const created = await api.createLibrarian(newLibName, newLibEmail, newLibPassword);
+      if (session !== sessionRevision.current) return;
       setNewLibName('');
       setNewLibEmail('');
       setNewLibPassword('');
       showNotice(`Added librarian "${created.fullName}" (${created.email}).`);
       await loadWorkspaceData(currentUser, searchQuery);
     } catch (err) {
-      handleError(err);
+      if (session === sessionRevision.current) handleError(err);
     }
   };
 
   const handleToggleActive = async (user: User) => {
     if (!currentUser) return;
+    const session = sessionRevision.current;
     try {
       if (user.isActive) {
         await api.deactivateUser(user.id);
-        showNotice(`Deactivated ${user.fullName}.`);
       } else {
         await api.activateUser(user.id);
-        showNotice(`Activated ${user.fullName}.`);
       }
+      if (session !== sessionRevision.current) return;
+      showNotice(`${user.isActive ? 'Deactivated' : 'Activated'} ${user.fullName}.`);
       await loadWorkspaceData(currentUser, searchQuery);
     } catch (err) {
-      handleError(err);
+      if (session === sessionRevision.current) handleError(err);
     }
   };
 
   const handleDeleteUser = async (user: User) => {
     if (!currentUser) return;
+    const session = sessionRevision.current;
     try {
       await api.deleteUser(user.id);
+      if (session !== sessionRevision.current) return;
       showNotice(`Deleted ${user.role.toLowerCase()} "${user.fullName}".`);
       if (selectedUser?.id === user.id) {
         setSelectedUser(null);
       }
       await loadWorkspaceData(currentUser, searchQuery);
     } catch (err) {
-      handleError(err);
+      if (session === sessionRevision.current) handleError(err);
     }
   };
 
@@ -482,23 +521,27 @@ export default function App() {
   const handleSendReminder = async (e: FormEvent) => {
     e.preventDefault();
     if (!reminderTarget) return;
+    const session = sessionRevision.current;
     try {
       await api.sendReminder(reminderTarget.userId, reminderMessage, reminderTarget.bookId);
+      if (session !== sessionRevision.current) return;
       showNotice(`Reminder sent to ${reminderTarget.fullName}.`);
       setReminderTarget(null);
       setReminderMessage('');
     } catch (err) {
-      handleError(err);
+      if (session === sessionRevision.current) handleError(err);
     }
   };
 
   const handleMarkReminderRead = async (id: number) => {
     if (!currentUser) return;
+    const session = sessionRevision.current;
     try {
       await api.markReminderRead(id);
+      if (session !== sessionRevision.current) return;
       await loadWorkspaceData(currentUser, searchQuery);
     } catch (err) {
-      handleError(err);
+      if (session === sessionRevision.current) handleError(err);
     }
   };
 
