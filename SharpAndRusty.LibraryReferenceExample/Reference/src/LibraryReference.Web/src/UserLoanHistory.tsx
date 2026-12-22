@@ -42,14 +42,33 @@ export function UserLoanHistory({ user, currentUser, onReturnRecorded, loadHisto
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
+    let settled = false;
     const request = ++historyRequest.current;
-    setHistory(null);
-    setLoadError(null);
     loadHistory(user.id).then(
-      (rows) => { if (rows && mounted.current && request === historyRequest.current) setHistory(rows); },
-      (error: unknown) => { if (mounted.current && request === historyRequest.current) setLoadError(describeError(error)); },
+      (rows) => {
+        settled = true;
+        if (!cancelled && rows && mounted.current && request === historyRequest.current) {
+          setHistory(rows);
+          setLoadError(null);
+        }
+      },
+      (error: unknown) => {
+        settled = true;
+        if (!cancelled && mounted.current && request === historyRequest.current) {
+          setLoadError(describeError(error));
+        }
+      },
     );
-    return () => { historyRequest.current++; };
+    queueMicrotask(() => {
+      if (!cancelled && !settled && mounted.current && request === historyRequest.current) {
+        setHistory(null);
+        setLoadError(null);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [user.id, historyRevision, historyRefresh, loadHistory]);
 
   useEffect(() => {

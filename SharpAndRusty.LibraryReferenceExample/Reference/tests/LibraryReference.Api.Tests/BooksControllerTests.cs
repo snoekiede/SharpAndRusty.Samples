@@ -58,6 +58,36 @@ public sealed class BooksControllerTests
     }
 
     [Fact]
+    public async Task ListBooks_WithPagination_CallsPaginatedRepositoryMethod()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var search = new Option<string>.None();
+        _repo.Setup(r => r.ListBooksAsync(search, 2, 10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<IReadOnlyList<Book>, Error>.Ok(
+            [
+                new Book { Id = 11, Title = "Page Two Book", Author = "Author", Available = true, CreatedAt = now, UpdatedAt = now }
+            ]));
+
+        var actionResult = await _controller.ListBooks(search, CancellationToken.None, page: 2, pageSize: 10);
+
+        var ok = Assert.IsType<OkObjectResult>(actionResult);
+        var books = Assert.IsAssignableFrom<IReadOnlyList<BookResponse>>(ok.Value);
+        Assert.Single(books);
+        Assert.Equal(11, books[0].Id);
+    }
+
+    [Fact]
+    public async Task ListBooks_WithInvalidPagination_ReturnsValidationProblem()
+    {
+        var actionResult = await _controller.ListBooks(new Option<string>.None(), CancellationToken.None, page: 0, pageSize: 500);
+
+        var badRequest = Assert.IsType<BadRequestObjectResult>(actionResult);
+        var problem = Assert.IsType<ValidationProblemDetails>(badRequest.Value);
+        Assert.NotEmpty(problem.Errors);
+        _repo.Verify(r => r.ListBooksAsync(It.IsAny<Option<string>>(), It.IsAny<int?>(), It.IsAny<int?>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task CreateBook_WithValidPayload_Returns201Created()
     {
         SetAuthenticatedUser(1, "Librarian");

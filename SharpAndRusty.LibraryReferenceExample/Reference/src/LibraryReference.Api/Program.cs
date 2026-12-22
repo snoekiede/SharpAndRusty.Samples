@@ -63,46 +63,61 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
         };
 
         // A valid signature isn't enough: re-check the account (active, exists, same role) on every request.
+        // Emit uniform RFC 7807 ProblemDetails for all 401/403 responses across the API.
         bearer.Events = new JwtBearerEvents
         {
             OnTokenValidated = JwtAccountValidator.ValidateAsync,
             OnChallenge = async context =>
             {
-                if (context.Request.Path.StartsWithSegments("/loans"))
-                {
-                    context.HandleResponse();
-                    context.Response.Headers.WWWAuthenticate = "Bearer";
-                    await Results.Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Authentication required")
-                        .ExecuteAsync(context.HttpContext);
-                }
+                context.HandleResponse();
+                context.Response.Headers.WWWAuthenticate = "Bearer";
+                await Results.Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Authentication required")
+                    .ExecuteAsync(context.HttpContext);
             },
             OnForbidden = async context =>
             {
-                if (context.Request.Path.StartsWithSegments("/loans"))
-                {
-                    await Results.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Access forbidden")
-                        .ExecuteAsync(context.HttpContext);
-                }
+                await Results.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Access forbidden")
+                    .ExecuteAsync(context.HttpContext);
             }
         };
     });
 
 builder.Services.AddAuthorization();
 
-// Application services & repository
-builder.Services.AddScoped<ILibraryRepository, EfLibraryRepository>();
+// Domain-scoped repositories + composite ILibraryRepository facade
+builder.Services.AddScoped<IBookRepository, EfBookRepository>();
+builder.Services.AddScoped<IUserRepository, EfUserRepository>();
+builder.Services.AddScoped<ILoanRepository, EfLoanRepository>();
+builder.Services.AddScoped<IReminderRepository, EfReminderRepository>();
+builder.Services.AddScoped<ILibraryRepository>(sp => new EfLibraryRepository(
+    sp.GetRequiredService<IBookRepository>(),
+    sp.GetRequiredService<IUserRepository>(),
+    sp.GetRequiredService<ILoanRepository>(),
+    sp.GetRequiredService<IReminderRepository>()));
+
+// Application services
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IBookService, BookService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IReminderService, ReminderService>();
 
+var allowedCorsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Frontend", policy =>
     {
-        policy.AllowAnyOrigin()
-              .AllowAnyHeader()
-              .AllowAnyMethod();
+        if (allowedCorsOrigins.Length > 0)
+        {
+            policy.WithOrigins(allowedCorsOrigins)
+                  .AllowAnyHeader()
+                  .AllowAnyMethod();
+        }
+        else if (builder.Environment.IsDevelopment())
+        {
+            policy.AllowAnyOrigin()
+                  .AllowAnyHeader()
+                  .AllowAnyMethod();
+        }
     });
 });
 
@@ -152,12 +167,15 @@ else
     app.UseResultMiddlewareProduction();
 }
 
-app.UseSwagger();
-app.UseSwaggerUI(options =>
+if (app.Environment.IsDevelopment() || builder.Configuration.GetValue<bool>("Swagger:Enabled"))
 {
-    options.SwaggerEndpoint("/swagger/v1/swagger.json", "Library API v1");
-    options.RoutePrefix = "swagger";
-});
+    app.UseSwagger();
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/swagger/v1/swagger.json", "Library API v1");
+        options.RoutePrefix = "swagger";
+    });
+}
 
 app.UseCors("Frontend");
 

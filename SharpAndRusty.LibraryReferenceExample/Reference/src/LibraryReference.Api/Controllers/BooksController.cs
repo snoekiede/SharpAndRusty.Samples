@@ -18,14 +18,27 @@ namespace LibraryReference.Api.Controllers;
 [Produces("application/json")]
 public sealed class BooksController(IBookService bookService) : ControllerBase
 {
-    /// <summary>View and optionally search the catalogue (Librarian &amp; Reader).</summary>
+    /// <summary>View and optionally search or paginate the catalogue (Librarian &amp; Reader).</summary>
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<BookResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ListBooks([FromQuery] Option<string> search, CancellationToken ct)
+    public async Task<IActionResult> ListBooks(
+        [FromQuery] Option<string> search,
+        CancellationToken ct,
+        [FromQuery] int? page = null,
+        [FromQuery] int? pageSize = null)
     {
-        var result = await bookService.ListBooksAsync(search, ct);
-        return result.ToActionResult();
+        if (page is null && pageSize is null)
+        {
+            var result = await bookService.ListBooksAsync(search, ct);
+            return result.ToActionResult();
+        }
+
+        var pagination = RequestValidators.ValidatePagination(page, pageSize);
+        return await pagination.Match(
+            async paging => (await bookService.ListBooksAsync(search, paging.Page, paging.PageSize, ct)).ToActionResult(),
+            _ => Task.FromResult(pagination.ToActionResult()));
     }
 
     /// <summary>Get a single book by its ID (Librarian &amp; Reader).</summary>
@@ -46,12 +59,12 @@ public sealed class BooksController(IBookService bookService) : ControllerBase
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> CreateBook([FromBody] CreateBookRequest request, CancellationToken ct)
     {
-        var validation = RequestValidators.ValidateBook(request.Title, request.Author, request.YearOfPublication);
+        var validation = RequestValidators.ValidateBook(request.Title, request.Author, request.YearOfPublication, request.Description);
         return await validation.Match(
             async data => (await bookService.CreateBookAsync(
                 data.Title,
                 data.Author,
-                request.Description,
+                data.Description,
                 data.YearOfPublication,
                 ct)).ToCreatedResult(book => $"/books/{book.Id}"),
             _ => Task.FromResult(validation.ToActionResult()));
@@ -66,13 +79,13 @@ public sealed class BooksController(IBookService bookService) : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> UpdateBook(int id, [FromBody] UpdateBookRequest request, CancellationToken ct)
     {
-        var validation = RequestValidators.ValidateBook(request.Title, request.Author, request.YearOfPublication);
+        var validation = RequestValidators.ValidateBook(request.Title, request.Author, request.YearOfPublication, request.Description);
         return await validation.Match(
             async data => (await bookService.UpdateBookAsync(
                 id,
                 data.Title,
                 data.Author,
-                request.Description,
+                data.Description,
                 data.YearOfPublication,
                 request.Version,
                 ct)).ToActionResult(),

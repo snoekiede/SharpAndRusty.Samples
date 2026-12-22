@@ -45,19 +45,20 @@ public sealed record ReminderRow(
     DateTimeOffset CreatedAt,
     DateTimeOffset? ReadAt);
 
-/// <summary>
-/// Database abstraction keeping services and controllers decoupled from EF Core / PostgreSQL.
-/// </summary>
-public interface ILibraryRepository
+/// <summary>Book catalogue persistence operations.</summary>
+public interface IBookRepository
 {
-    // Books
     Task<Result<IReadOnlyList<Book>, Error>> ListBooksAsync(Option<string> search, CancellationToken ct = default);
+    Task<Result<IReadOnlyList<Book>, Error>> ListBooksAsync(Option<string> search, int? page, int? pageSize, CancellationToken ct = default);
     Task<Result<Option<Book>, Error>> FindBookByIdAsync(int id, CancellationToken ct = default);
     Task<Result<Book, Error>> CreateBookAsync(string title, string author, string? description, int? yearOfPublication, CancellationToken ct = default);
     Task<Result<Option<Book>, Error>> UpdateBookAsync(int id, string title, string author, string? description, int? yearOfPublication, uint? expectedVersion, CancellationToken ct = default);
     Task<Result<Option<int>, Error>> SoftDeleteBookIfNotBorrowedAsync(int id, CancellationToken ct = default);
+}
 
-    // Auth & Users
+/// <summary>User and librarian account persistence operations.</summary>
+public interface IUserRepository
+{
     Task<Result<bool, Error>> HasAnyLibrarianAsync(CancellationToken ct = default);
     Task<Result<User, Error>> CreateInitialLibrarianAsync(string fullName, string email, string passwordHash, CancellationToken ct = default);
     Task<Result<IReadOnlyList<User>, Error>> ListUsersAsync(CancellationToken ct = default);
@@ -68,8 +69,11 @@ public interface ILibraryRepository
     Task<Result<Option<User>, Error>> UpdateUserPasswordHashAsync(int id, string passwordHash, CancellationToken ct = default);
     Task<Result<Option<User>, Error>> SetUserActiveStatusAsync(int targetUserId, int actingUserId, bool isActive, CancellationToken ct = default);
     Task<Result<Option<int>, Error>> SoftDeleteUserAsync(int targetUserId, int actingUserId, CancellationToken ct = default);
+}
 
-    // Borrowing & Returning (transactional + concurrency-safe)
+/// <summary>Transactional borrowing, returning, and loan history persistence operations.</summary>
+public interface ILoanRepository
+{
     Task<Result<BorrowedBook, Error>> BorrowBookAsync(int bookId, int userId, int loanDays, CancellationToken ct = default);
 
     /// <summary>Returns the specified loan for its reader or an acting librarian, regardless of the reader's account status.</summary>
@@ -77,9 +81,17 @@ public interface ILibraryRepository
     Task<Result<IReadOnlyList<BorrowedBookRow>, Error>> GetUserBorrowedBooksAsync(int userId, CancellationToken ct = default);
     Task<Result<IReadOnlyList<BorrowedBookRow>, Error>> GetUserBorrowHistoryAsync(int userId, CancellationToken ct = default);
     Task<Result<IReadOnlyList<OverdueBookRow>, Error>> GetOverdueBooksAsync(CancellationToken ct = default);
+}
 
-    // Reminders
+/// <summary>Overdue reminder persistence operations.</summary>
+public interface IReminderRepository
+{
     Task<Result<ReminderRow, Error>> CreateReminderAsync(int userId, int? bookId, int sentByUserId, string message, CancellationToken ct = default);
     Task<Result<IReadOnlyList<ReminderRow>, Error>> GetRemindersForUserAsync(int userId, CancellationToken ct = default);
     Task<Result<Option<ReminderRow>, Error>> MarkReminderReadAsync(int reminderId, int userId, CancellationToken ct = default);
 }
+
+/// <summary>
+/// Composite database abstraction keeping services and controllers decoupled from EF Core / PostgreSQL.
+/// </summary>
+public interface ILibraryRepository : IBookRepository, IUserRepository, ILoanRepository, IReminderRepository;

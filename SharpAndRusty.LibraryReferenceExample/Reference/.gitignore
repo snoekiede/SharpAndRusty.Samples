@@ -11,3 +11,4 @@ coverage/
 .env
 .env.local
 App_Data/
+*.tsbuildinfo

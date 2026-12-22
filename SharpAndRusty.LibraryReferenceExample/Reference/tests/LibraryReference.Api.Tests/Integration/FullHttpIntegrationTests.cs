@@ -283,9 +283,8 @@ public sealed class FullHttpIntegrationTests(PostgresFixture postgres)
             Assert.NotEmpty(await ReadAsync<BookResponse[]>(catalogue, HttpStatusCode.OK));
         using (var forbidden = await client.GetAsync("/users"))
         {
-            Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
-            Assert.Null(forbidden.Content.Headers.ContentType);
-            Assert.Empty(await forbidden.Content.ReadAsStringAsync());
+            var problem = await AssertProblemAsync(forbidden, HttpStatusCode.Forbidden, "application/problem+json");
+            Assert.Equal("Access forbidden", problem.Title);
         }
         Authenticate(client, librarian.Token);
         var book = await CreateBookAsync(client);
@@ -452,6 +451,57 @@ public sealed class FullHttpIntegrationTests(PostgresFixture postgres)
         Assert.Equal(500, await db.Books.CountAsync());
         Assert.Equal(0, await db.BorrowedBooks.CountAsync());
         Assert.Equal(1, await db.Users.CountAsync());
+    }
+
+    [Fact]
+    public async Task BooksSearchEscapesLikeWildcards_SupportsPagination_AndSwaggerIsDisabledOutsideDevelopment()
+    {
+        await using var app = new HttpApplicationFixture(postgres);
+        await app.StartAsync();
+        var client = app.Client;
+
+        using (var swagger = await client.GetAsync("/swagger/v1/swagger.json"))
+            Assert.Equal(HttpStatusCode.NotFound, swagger.StatusCode);
+
+        using (var unauth = await client.GetAsync("/auth/me"))
+        {
+            var problem = await AssertProblemAsync(unauth, HttpStatusCode.Unauthorized, "application/problem+json");
+            Assert.Equal("Authentication required", problem.Title);
+        }
+
+        var librarian = await SetupAsync(client);
+        Authenticate(client, librarian.Token);
+
+        using (var createLiteral = await client.PostAsJsonAsync("/books", new { title = "100% Pure_Lambda", author = "Alonzo" }))
+            await ReadAsync<BookResponse>(createLiteral, HttpStatusCode.Created);
+
+        using (var percentSearch = await client.GetAsync("/books?search=%25"))
+        {
+            var matches = await ReadAsync<BookResponse[]>(percentSearch, HttpStatusCode.OK);
+            var single = Assert.Single(matches);
+            Assert.Equal("100% Pure_Lambda", single.Title);
+        }
+
+        using (var underscoreSearch = await client.GetAsync("/books?search=_"))
+        {
+            var matches = await ReadAsync<BookResponse[]>(underscoreSearch, HttpStatusCode.OK);
+            Assert.Contains(matches, b => b.Title == "100% Pure_Lambda");
+            Assert.True(matches.Length < 10);
+        }
+
+        using (var paged = await client.GetAsync("/books?page=1&pageSize=5"))
+        {
+            var page1 = await ReadAsync<BookResponse[]>(paged, HttpStatusCode.OK);
+            Assert.Equal(5, page1.Length);
+        }
+
+        using (var badPage = await client.GetAsync("/books?page=0&pageSize=500"))
+            Assert.NotEmpty((await AssertValidationAsync(badPage)).Errors);
+
+        var reader = await RegisterAsync(client, "reader@example.com");
+        Authenticate(client, reader.Token);
+        using (var hugeDays = await client.PostAsJsonAsync("/books/borrow", new { bookId = 1, days = 366 }))
+            Assert.NotEmpty((await AssertValidationAsync(hugeDays)).Errors);
     }
 
     private static object Account(string email) => new { fullName = "Integration User", email, password = Password };

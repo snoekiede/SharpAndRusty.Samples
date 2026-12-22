@@ -88,4 +88,55 @@ public sealed class RequestValidatorsTests
     {
         Assert.Equal(expectedValid, RequestValidators.ValidateReminder(new SendReminderRequest(1, "message", bookId)).IsSuccess);
     }
+
+    [Theory]
+    [InlineData(0, true, 14)]
+    [InlineData(1, true, 1)]
+    [InlineData(365, true, 365)]
+    [InlineData(-1, false, 0)]
+    [InlineData(366, false, 0)]
+    [InlineData(int.MaxValue, false, 0)]
+    public void Borrow_ValidatesLoanDaysBoundaries(int days, bool expectedValid, int expectedResolved)
+    {
+        var result = RequestValidators.ValidateBorrow(new BorrowBookRequest(1, days));
+        Assert.Equal(expectedValid, result.IsSuccess);
+        if (expectedValid)
+        {
+            Assert.True(result.TryGetValue(out var value));
+            Assert.Equal(expectedResolved, value.Days);
+        }
+    }
+
+    [Fact]
+    public void FreeTextFieldsAndPassword_EnforceMaximumLengths()
+    {
+        Assert.True(RequestValidators.ValidateBook("Title", "Author", 2026, new string('d', RequestValidators.MaximumDescriptionLength)).IsSuccess);
+        Assert.False(RequestValidators.ValidateBook("Title", "Author", 2026, new string('d', RequestValidators.MaximumDescriptionLength + 1)).IsSuccess);
+
+        Assert.True(RequestValidators.ValidateReminder(new SendReminderRequest(1, new string('m', RequestValidators.MaximumReminderMessageLength))).IsSuccess);
+        Assert.False(RequestValidators.ValidateReminder(new SendReminderRequest(1, new string('m', RequestValidators.MaximumReminderMessageLength + 1))).IsSuccess);
+
+        Assert.True(RequestValidators.ValidateNewAccount("Name", "user@example.com", new string('p', RequestValidators.MaximumPasswordLength)).IsSuccess);
+        Assert.False(RequestValidators.ValidateNewAccount("Name", "user@example.com", new string('p', RequestValidators.MaximumPasswordLength + 1)).IsSuccess);
+    }
+
+    [Theory]
+    [InlineData(null, null, true, null, null)]
+    [InlineData(1, 20, true, 1, 20)]
+    [InlineData(2, null, true, 2, 50)]
+    [InlineData(null, 10, true, 1, 10)]
+    [InlineData(0, 10, false, null, null)]
+    [InlineData(1, 0, false, null, null)]
+    [InlineData(1, 201, false, null, null)]
+    public void Pagination_ValidatesBoundaries(int? page, int? pageSize, bool expectedValid, int? expectedPage, int? expectedPageSize)
+    {
+        var result = RequestValidators.ValidatePagination(page, pageSize);
+        Assert.Equal(expectedValid, result.IsSuccess);
+        if (expectedValid)
+        {
+            Assert.True(result.TryGetValue(out var value));
+            Assert.Equal(expectedPage, value.Page);
+            Assert.Equal(expectedPageSize, value.PageSize);
+        }
+    }
 }

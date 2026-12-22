@@ -1,4 +1,5 @@
 using Esox.SharpAndRusty.AspNetCore;
+using Esox.SharpAndRusty.Types;
 using LibraryReference.Api.Contracts;
 using LibraryReference.Api.Security;
 using LibraryReference.Api.Services;
@@ -44,16 +45,11 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
             {
                 var setupResult = await authService.SetupInitialLibrarianAsync(
                     data.FullName, data.Email, data.Password, setupSecret, ct);
-                return setupResult.Match<IActionResult>(
-                    success: auth => Created($"/users/{auth.User.Id}", auth),
-                    failure: err => err.TryGetMetadata("reason", out var reason) && Equals(reason, "invalid_setup_secret")
-                        ? Unauthorized(new ProblemDetails
-                        {
-                            Title = "Unauthorized",
-                            Status = StatusCodes.Status401Unauthorized,
-                            Detail = err.Message
-                        })
-                        : setupResult.ToCreatedResult(a => $"/users/{a.User.Id}"));
+                return ToAuthActionResult(
+                    setupResult,
+                    unauthorizedReason: "invalid_setup_secret",
+                    onSuccess: auth => Created($"/users/{auth.User.Id}", auth),
+                    onOtherFailure: () => setupResult.ToCreatedResult(a => $"/users/{a.User.Id}"));
             },
             _ => Task.FromResult(validation.ToActionResult()));
     }
@@ -87,16 +83,11 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
             async data =>
             {
                 var loginResult = await authService.LoginAsync(data.Email, data.Password, ct);
-                return loginResult.Match<IActionResult>(
-                    success: auth => Ok(auth),
-                    failure: err => err.TryGetMetadata("reason", out var reason) && Equals(reason, "invalid_credentials")
-                        ? Unauthorized(new ProblemDetails
-                        {
-                            Title = "Unauthorized",
-                            Status = StatusCodes.Status401Unauthorized,
-                            Detail = err.Message
-                        })
-                        : loginResult.ToActionResult());
+                return ToAuthActionResult(
+                    loginResult,
+                    unauthorizedReason: "invalid_credentials",
+                    onSuccess: auth => Ok(auth),
+                    onOtherFailure: () => loginResult.ToActionResult());
             },
             _ => Task.FromResult(validation.ToActionResult()));
     }
@@ -113,4 +104,20 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
             async userId => (await authService.GetCurrentUserAsync(userId, ct)).ToActionResult(),
             _ => Task.FromResult(userIdResult.ToActionResult()));
     }
+
+    private IActionResult ToAuthActionResult(
+        Result<AuthResponse, Error> result,
+        string unauthorizedReason,
+        Func<AuthResponse, IActionResult> onSuccess,
+        Func<IActionResult> onOtherFailure) =>
+        result.Match(
+            success: onSuccess,
+            failure: err => err.TryGetMetadata("reason", out var reason) && Equals(reason, unauthorizedReason)
+                ? Unauthorized(new ProblemDetails
+                {
+                    Title = "Unauthorized",
+                    Status = StatusCodes.Status401Unauthorized,
+                    Detail = err.Message
+                })
+                : onOtherFailure());
 }

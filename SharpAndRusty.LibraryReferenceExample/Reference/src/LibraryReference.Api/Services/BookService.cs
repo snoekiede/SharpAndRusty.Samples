@@ -22,6 +22,18 @@ public sealed class BookService(
                 ct);
     }
 
+    public async Task<Result<IReadOnlyList<BookResponse>, Error>> ListBooksAsync(
+        Option<string> search,
+        int? page,
+        int? pageSize,
+        CancellationToken ct = default)
+    {
+        return await repository.ListBooksAsync(search, page, pageSize, ct)
+            .MapAsync(
+                books => (IReadOnlyList<BookResponse>)books.Select(BookResponse.FromEntity).ToList(),
+                ct);
+    }
+
     public async Task<Result<BookResponse, Error>> GetBookByIdAsync(int id, CancellationToken ct = default)
     {
         return await RequestValidators.ValidatePositiveId(id, "book id")
